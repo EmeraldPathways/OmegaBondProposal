@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  isNewV2NeonUrl,verifiedV2NeonUrl,V2_VERCEL_PROJECT_ID
+  isNewV2NeonUrl,configuredV2NeonUrl,verifiedV2NeonUrl,V2_VERCEL_PROJECT_ID
 } from "../src/lib/server/v2-neon-config";
 import {v2DatabaseGuard} from "../src/lib/v2-investment-schema";
 
@@ -34,4 +34,12 @@ test("Cutover does not fall back to the old DATABASE_URL",()=>{
   }finally{
     keys.forEach((key,i)=>{if(previous[i]===undefined)delete process.env[key];else process.env[key]=previous[i];});
   }
+});
+
+test("Marketplace custom-prefix variants are accepted only for the new Neon host",()=>{
+  assert.equal(configuredV2NeonUrl({V2_NEON_NEW_DATABASE_URL:target}),target);
+  assert.equal(configuredV2NeonUrl({V2_NEON_NEW_POSTGRES_URL:target}),target);
+  assert.equal(configuredV2NeonUrl({V2_NEON_NEW_URL:oldV2}),null);
+  assert.equal(configuredV2NeonUrl({DATABASE_URL:oldV2}),null);
+  assert.equal(configuredV2NeonUrl({DATABASE_URL:target}),target);
 });

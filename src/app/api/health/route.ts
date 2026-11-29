@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { list } from "@vercel/blob";
 import { verifyNeonConnection, verifySchemaInitialized } from "@/lib/server/neon";
 import { ADMIN_EMAIL, auth, isLoginConfigured } from "@/auth";
+import { configuredV2NeonUrl } from "@/lib/server/v2-neon-config";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ type ConnectionState = "ready" | "not_configured" | "connection_failed";
 
 /** Read-only diagnostics. Detailed probes are available only to the logged-in adviser. */
 export async function GET(request: Request) {
-  const databaseConfigured = Boolean(process.env.V2_NEON_NEW_URL);
+  const databaseConfigured = Boolean(configuredV2NeonUrl());
   const storageConfigured = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
   const check = new URL(request.url).searchParams.get("check") === "1";
 

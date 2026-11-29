@@ -5,6 +5,7 @@ import { verifiedV2NeonUrl, V2_VERCEL_PROJECT_ID } from "../src/lib/server/v2-ne
  * Pre-release gate: refuse to build V2 against V1 or the former V2 branch.
  * Never log credentials, connection strings or client data.
  */
+let validationStage = "project-identity";
 async function main() {
   if (!process.env.VERCEL_ENV) {
     console.log("[V2 Neon cutover] Local build; live database probe skipped.");
@@ -13,7 +14,10 @@ async function main() {
   if (process.env.VERCEL_PROJECT_ID !== V2_VERCEL_PROJECT_ID) {
     throw new Error("[V2 Neon cutover] Incorrect Vercel project identity.");
   }
-  const sql = neon(verifiedV2NeonUrl());
+  validationStage = "new-neon-environment-variable";
+  const connection = verifiedV2NeonUrl();
+  validationStage = "new-neon-database-connection";
+  const sql = neon(connection);
   const rows = await sql`SELECT
     (SELECT count(*)::int FROM information_schema.tables
       WHERE table_schema='public' AND table_type='BASE TABLE') AS tables,
@@ -21,6 +25,7 @@ async function main() {
     (SELECT count(*)::int FROM public.fund_price_points) AS price_points,
     to_regclass('public.v2_investment_cases') IS NOT NULL AS investment_cases
   `;
+  validationStage = "schema-and-copied-records";
   const result = rows[0];
   if (Number(result?.tables) !== 28 ||
       Number(result?.imports) < 108 ||
@@ -32,6 +37,6 @@ async function main() {
 }
 main().catch(() => {
   // Avoid printing driver errors containing the database URL or sensitive details.
-  console.error("[V2 Neon cutover] Verification failed. Production must remain on the previous deployment.");
+  console.error("[V2 Neon cutover] Verification failed at: " + validationStage + ". No database credentials logged; Production remains on the previous deployment.");
   process.exitCode = 1;
 });
