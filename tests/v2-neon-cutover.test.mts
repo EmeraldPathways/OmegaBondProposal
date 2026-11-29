@@ -17,8 +17,14 @@ test("Cutover accepts only the new independent Neon project",()=>{
   assert.equal(isNewV2NeonUrl(""),false);
 });
 test("Cutover does not fall back to the old DATABASE_URL",()=>{
-  const keys=["VERCEL_PROJECT_ID","V2_NEON_NEW_URL","DATABASE_URL"] as const;
+  // Test in a clean environment: Vercel Preview may already supply a
+  // differently suffixed V2_NEON_NEW_*URL connection.
+  const keys=[...new Set([
+    ...Object.keys(process.env).filter(key=>key.startsWith("V2_NEON_NEW")),
+    "VERCEL_PROJECT_ID","V2_NEON_NEW_URL","DATABASE_URL"
+  ])];
   const previous=keys.map(key=>process.env[key]);
+  keys.forEach(key=>delete process.env[key]);
   try{
     process.env.VERCEL_PROJECT_ID=V2_VERCEL_PROJECT_ID;
     delete process.env.V2_NEON_NEW_URL;
