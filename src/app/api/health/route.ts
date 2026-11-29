@@ -9,7 +9,7 @@ type ConnectionState = "ready" | "not_configured" | "connection_failed";
 
 /** Read-only diagnostics. Detailed probes are available only to the logged-in adviser. */
 export async function GET(request: Request) {
-  const databaseConfigured = Boolean(process.env.DATABASE_URL);
+  const databaseConfigured = Boolean(process.env.V2_NEON_NEW_URL);
   const storageConfigured = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
   const check = new URL(request.url).searchParams.get("check") === "1";
 
@@ -46,8 +46,8 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     { service: "omega-bond-proposal", status: "ok", mode: "demo",
-      clientDataPersistence: false, connections: { neon, blob }, schemaInitialized,
-      note: "Read-only checks. Private uploads and client-data persistence remain disabled." },
+      clientDataPersistence: schemaInitialized && neon === "ready", connections: { neon, blob }, schemaInitialized,
+      note: "Read-only health check; V2 policy records use the separate Neon project." },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

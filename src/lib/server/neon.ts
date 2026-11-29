@@ -1,11 +1,11 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
+import { verifiedV2NeonUrl } from "@/lib/server/v2-neon-config";
 
 /** Lazily create a Neon SQL client; never instantiate in the browser or at build time. */
 export function getNeonSql() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("Neon is not configured: DATABASE_URL is missing.");
-  return neon(connectionString);
+  // V2 alone uses its independent Neon integration. Never fall back to V1/V2-old DATABASE_URL.
+  return neon(verifiedV2NeonUrl());
 }
 
 export async function verifyNeonConnection(): Promise<boolean> {

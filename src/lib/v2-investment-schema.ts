@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidDate } from "@/lib/v2-investment-performance";
+import { isNewV2NeonUrl, V2_VERCEL_PROJECT_ID } from "@/lib/server/v2-neon-config";
 
 const money = z.number().finite().min(0).max(1_000_000_000_000);
 const day = z.string().refine(value => !value || isValidDate(value), "Enter a valid calendar date.");
@@ -54,14 +55,7 @@ export const investmentRecordSchema = z.object({
 });
 export type ValidatedInvestmentRecord = z.infer<typeof investmentRecordSchema>;
 export const v2DatabaseGuard = (): boolean => {
-  if (process.env.VERCEL_PROJECT_ID !== "prj_T1UBJImSQCF9K4OMppOOKBoSvTeO") return false;
-  const connection = process.env.DATABASE_URL;
-  if (!connection) return false;
-  try {
-    const host = new URL(connection).hostname;
-    return host === "ep-royal-flower-b9y4wcvp.c-7.eu-central-1.aws.neon.tech" ||
-      host === "ep-royal-flower-b9y4wcvp-pooler.c-7.eu-central-1.aws.neon.tech";
-  } catch {
-    return false;
-  }
+  // Mutation endpoints require the exact V2 Vercel project and new Neon project.
+  return process.env.VERCEL_PROJECT_ID === V2_VERCEL_PROJECT_ID &&
+    isNewV2NeonUrl(process.env.V2_NEON_NEW_URL);
 };
