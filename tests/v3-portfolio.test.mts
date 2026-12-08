@@ -39,8 +39,8 @@ test("Two-sheet import preserves policy numbers, cents and withdrawal totals",()
   assert.equal(valid.policies.length,2);
 });
 test("The portfolio separates balance discrepancies from cashflow-adjusted returns",()=>{
-  const {holdings,policies}=parseWorkbookSheets({Holdings:holdings,Performance:performance});
-  const result=portfolioAnalysis({holdings,policies});
+  const parsed=parseWorkbookSheets({Holdings:holdings,Performance:performance});
+  const result=portfolioAnalysis({holdings:parsed.holdings,policies:parsed.policies});
   assert.equal(result.holdingsTotal,7000.75);
   assert.equal(result.portfolioValue,6950.75);
   assert.equal(result.difference,50);

@@ -2,10 +2,10 @@
 
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,UploadCloud,AlertTriangle,Plus} from "lucide-react";
-import {APPROVED_FUNDS} from "@/lib/approved-funds";
+
 import {
   type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,
-  portfolioAnalysis,policyKey
+  portfolioAnalysis
 } from "@/lib/v3-portfolio";
 
 const today=()=>{
@@ -17,9 +17,11 @@ const empty=():V3Portfolio=>({clientName:"",valuationDate:today(),sourceFilename
   holdings:[],policies:[]});
 const euro=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 const simple=(v:string)=>v.trim().toLowerCase().replace(/\s+/g," ");
-const approvedByProvider=(provider:string)=>APPROVED_FUNDS.filter(f=>simple(f.provider)===simple(provider));
-function exactMatch(holding:V3Holding){
-  const found=approvedByProvider(holding.provider).filter(f=>simple(f.name)===simple(holding.fundName));
+type FundOption={id:string;provider:string;name:string};
+const approvedByProvider=(provider:string,funds:FundOption[])=>
+  funds.filter(f=>simple(f.provider)===simple(provider));
+function exactMatch(holding:V3Holding,funds:FundOption[]){
+  const found=approvedByProvider(holding.provider,funds).filter(f=>simple(f.name)===simple(holding.fundName));
   return found.length===1?found[0].id:null;
 }
 function Metric({label,value,detail}:{label:string;value:string;detail?:string}){
@@ -28,6 +30,7 @@ function Metric({label,value,detail}:{label:string;value:string;detail?:string})
 export default function V3PerformanceWorkspace(){
   const [portfolio,setPortfolio]=useState<V3Portfolio>(empty);
   const [saved,setSaved]=useState<V3PortfolioSaved[]>([]);
+  const [approvedFunds,setApprovedFunds]=useState<FundOption[]>([]);
   const [loading,setLoading]=useState(true);
   const [uploading,setUploading]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -39,6 +42,18 @@ export default function V3PerformanceWorkspace(){
   const pdfAbort=useRef<AbortController|null>(null);
   const body=JSON.stringify(portfolio);
   const review=useMemo(()=>portfolioAnalysis(portfolio),[portfolio]);
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/v3/funds",{credentials:"same-origin",cache:"no-store"})
+      .then(async r=>{const json=await r.json();if(!r.ok)throw new Error(json.error??"Could not load active funds.");return json as {funds:FundOption[]};})
+      .then(j=>{if(active)setApprovedFunds(j.funds);})
+      .catch(e=>{if(active)setStatus(e instanceof Error?e.message:"Fund library is unavailable.");});
+    return()=>{active=false;};
+  },[]);
+  useEffect(()=>{
+    if(!approvedFunds.length)return;
+    setPortfolio(p=>({...p,holdings:p.holdings.map(h=>h.mappedFundId?h:{...h,mappedFundId:exactMatch(h,approvedFunds)})}));
+  },[approvedFunds]);
   const mappedCount=portfolio.holdings.filter(h=>Boolean(h.mappedFundId)).length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
   const canPdf=portfolio.clientName.trim().length>0&&portfolio.holdings.length>0&&portfolio.policies.length>0&&Boolean(portfolio.valuationDate);
@@ -77,7 +92,7 @@ export default function V3PerformanceWorkspace(){
       const response=await fetch("/api/v3/workbooks",{method:"POST",body:data,credentials:"same-origin"});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error??"Workbook could not be imported.");
-      const holdings=(result.holdings as V3Holding[]).map(h=>({...h,mappedFundId:exactMatch(h)}));
+      const holdings=(result.holdings as V3Holding[]).map(h=>({...h,mappedFundId:exactMatch(h,approvedFunds)}));
       const policies=result.policies as V3Policy[];
       // A new workbook is a new revision of the currently loaded case, if any.
       edit({holdings,policies,sourceFilename:result.sourceFilename,importedAt:new Date().toISOString()});
@@ -197,7 +212,7 @@ export default function V3PerformanceWorkspace(){
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
       <div className="omega-v3-section-head"><div>
         <span className="eyebrow">03 · FUND MATCHING</span><h2>Fund matching &amp; verification</h2>
-        <p className="muted">Only exact provider/fund names are matched automatically. Confirm other holdings manually.</p>
+        <p className="muted">Only exact provider/fund names from the active Omega fund database are matched automatically. Confirm other holdings manually.</p>
       </div><div className="omega-v3-mapping-tools">
         <span className={mappedCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {mappedCount} / {portfolio.holdings.length} mapped</span>
@@ -211,7 +226,7 @@ export default function V3PerformanceWorkspace(){
           <td><select className="form-input" aria-label={"Map "+h.fundName} value={h.mappedFundId??""}
             onChange={e=>mapFund(h.id,e.target.value)}>
             <option value="">Unmapped — choose approved fund</option>
-            {approvedByProvider(h.provider).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+            {approvedByProvider(h.provider,approvedFunds).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
           </select></td>
           <td>{h.mappedFundId?<span className="omega-v3-good"><CheckCircle2 size={13}/> Matched</span>:<span className="omega-v3-warn"><AlertTriangle size={13}/> Review</span>}</td>
         </tr>)}
