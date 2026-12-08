@@ -1,23 +1,23 @@
 "use client";
 
 import React,{useEffect,useMemo,useRef,useState} from "react";
-import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,UploadCloud,AlertTriangle,Plus} from "lucide-react";
+import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,UploadCloud,AlertTriangle,Plus,Settings2} from "lucide-react";
 
-import {
-  type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,
-  portfolioAnalysis
-} from "@/lib/v3-portfolio";
+import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
+import V3FundEditor from "@/components/v3-fund-editor";
+import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
 
 const today=()=>{
   const date=new Date();
   const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);
   return local.toISOString().slice(0,10);
 };
-const empty=():V3Portfolio=>({clientName:"",valuationDate:today(),sourceFilename:"",
+const empty=():V3Portfolio=>({clientName:"",valuationDate:today(),sourceFilename:"",reportMode:"dossier",ownershipMode:"as-listed",consolidation:"policy_fund",
   holdings:[],policies:[]});
 const euro=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 const simple=(v:string)=>v.trim().toLowerCase().replace(/\s+/g," ");
-type FundOption={id:string;provider:string;name:string};
+type FundOption=FundEntry;
+type SavedReport={id:string;reportType:string;filename:string;valuationDate:string;createdAt:string};
 const approvedByProvider=(provider:string,funds:FundOption[])=>
   funds.filter(f=>simple(f.provider)===simple(provider));
 function exactMatch(holding:V3Holding,funds:FundOption[]){
@@ -31,6 +31,11 @@ export default function V3PerformanceWorkspace(){
   const [portfolio,setPortfolio]=useState<V3Portfolio>(empty);
   const [saved,setSaved]=useState<V3PortfolioSaved[]>([]);
   const [approvedFunds,setApprovedFunds]=useState<FundOption[]>([]);
+  const [fundEditorOpen,setFundEditorOpen]=useState(false);
+  const [fundEditorSelected,setFundEditorSelected]=useState<string|null>(null);
+  const [reports,setReports]=useState<SavedReport[]>([]);
+  const [savingReport,setSavingReport]=useState(false);
+  const [dirty,setDirty]=useState(false);
   const [loading,setLoading]=useState(true);
   const [uploading,setUploading]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -41,7 +46,10 @@ export default function V3PerformanceWorkspace(){
   const urlRef=useRef<string|null>(null);
   const pdfAbort=useRef<AbortController|null>(null);
   const body=JSON.stringify(portfolio);
+  const previewVersion=body+JSON.stringify(approvedFunds.filter(f=>f.profile));
   const review=useMemo(()=>portfolioAnalysis(portfolio),[portfolio]);
+  const perf=useMemo(()=>performanceSummary(portfolio),[portfolio]);
+  const look=useMemo(()=>computeLookThrough(portfolio,approvedFunds),[portfolio,approvedFunds]);
   useEffect(()=>{
     let active=true;
     fetch("/api/v3/funds",{credentials:"same-origin",cache:"no-store"})
@@ -75,13 +83,43 @@ export default function V3PerformanceWorkspace(){
       pdfAbort.current?.abort();
       if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
     };
-  },[body]);
-  function edit(changes:Partial<V3Portfolio>){setPortfolio(p=>({...p,...changes}));setStatus("Unsaved changes");}
-  function newPortfolio(){setPortfolio(empty());setStatus("New unsaved portfolio");}
+  },[previewVersion]);
+  function edit(changes:Partial<V3Portfolio>){setPortfolio(p=>({...p,...changes}));setDirty(true);setStatus("Unsaved changes");}
+  function newPortfolio(){setPortfolio(empty());setReports([]);setDirty(false);setStatus("New unsaved portfolio");}
   function openPortfolio(id:string){
     const row=saved.find(r=>r.id===id);
     if(!row)return;
-    setPortfolio(row);setStatus("Loaded saved portfolio");
+    setPortfolio(row);setDirty(false);setStatus("Loaded saved portfolio");void loadReports(row.id);
+  }
+  async function loadReports(id:string){
+    try{
+      const response=await fetch("/api/v3/reports?portfolioId="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"});
+      const json=await response.json();
+      if(!response.ok)throw Error(json.error??"Could not load reports.");
+      setReports(json.reports as SavedReport[]);
+    }catch(e){setReports([]);setStatus(e instanceof Error?e.message:"Could not load saved PDFs.");}
+  }
+  function onFundSaved(fund:FundEntry){
+    setApprovedFunds(list=>[...list.filter(f=>f.id!==fund.id),fund].sort((a,b)=>(a.provider+a.name).localeCompare(b.provider+b.name)));
+    setFundEditorOpen(false);
+    setStatus(fund.name+" saved to the Omega fund library.");
+  }
+  async function saveReport(){
+    if(!portfolio.id||dirty){setStatus("Save the current client portfolio before saving its PDF report.");return;}
+    setSavingReport(true);setStatus("");
+    try{
+      const response=await fetch("/api/v3/reports",{method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({portfolioId:portfolio.id,reportMode:portfolio.reportMode??"dossier"})});
+      const json=await response.json();
+      if(!response.ok)throw Error(json.error??"Could not save report.");
+      const row=json.report as SavedReport;
+      setReports(previous=>[row,...previous.filter(r=>r.id!==row.id)]);
+      if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
+      setPdfUrl("/api/v3/reports/"+row.id);
+      setStatus("The PDF was saved as an immutable client report. It can be reopened later.");
+    }catch(e){setStatus(e instanceof Error?e.message:"Could not save report.");}
+    finally{setSavingReport(false);}
   }
   async function importWorkbook(file:File|null){
     if(!file)return;
@@ -119,7 +157,9 @@ export default function V3PerformanceWorkspace(){
       if(!response.ok)throw new Error(json.error??"Could not save this portfolio.");
       const record=json.record as V3PortfolioSaved;
       setPortfolio(record);
+      setDirty(false);
       setSaved(previous=>[record,...previous.filter(p=>p.id!==record.id)]);
+      void loadReports(record.id);
       setStatus("Portfolio saved securely to the separate Omega V2 database.");
     }catch(e){setStatus(e instanceof Error?e.message:"Unable to save portfolio.");}
     finally{setSaving(false);}
@@ -152,7 +192,7 @@ export default function V3PerformanceWorkspace(){
   function download(){
     if(!pdfUrl)return;
     const a=document.createElement("a");
-    a.href=pdfUrl;a.download="Omega-Portfolio-Performance.pdf";
+    a.href=pdfUrl;a.download=(portfolio.reportMode==="performance"?"Omega-Performance.pdf":"Omega-Full-Dossier.pdf");
     document.body.appendChild(a);a.click();a.remove();
   }
   return <section className="omega-v3">
@@ -169,6 +209,9 @@ export default function V3PerformanceWorkspace(){
         </select>
       </label>
       <button className="btn quiet" type="button" onClick={newPortfolio}><Plus size={16}/> New client</button>
+      <button className="btn quiet" type="button" onClick={()=>{setFundEditorSelected(null);setFundEditorOpen(true);}}>
+        <Settings2 size={16}/> Add / Edit Fund
+      </button>
       <button className="btn primary" type="button" onClick={save} disabled={!canPdf||saving}><Save size={16}/>{saving?"Saving…":"Save portfolio"}</button>
     </div>
     {(loading||status)&&<p className="omega-v3-status" role="status">{loading?"Loading saved portfolios…":status}</p>}
@@ -180,13 +223,24 @@ export default function V3PerformanceWorkspace(){
           onChange={e=>edit({clientName:e.target.value})}/></label>
         <label className="omega-v3-field"><span>Valuation date</span><input type="date" className="form-input"
           value={portfolio.valuationDate} onChange={e=>edit({valuationDate:e.target.value})}/></label>
-        <label className="omega-v3-field"><span>Report format</span><select className="form-input" defaultValue="performance">
-          <option value="performance">Performance &amp; Holdings (2 A4 pages)</option>
-          <option disabled>Combined Look-Through (requires verified allocations)</option>
-          <option disabled>Sector &amp; Policy (requires sector evidence)</option>
-          <option disabled>Region &amp; Top 10 (requires verified holdings)</option>
-          <option disabled>Full Dossier (requires look-through validation)</option>
-        </select></label>
+        <label className="omega-v3-field"><span>Report format</span>
+          <select className="form-input" value={portfolio.reportMode??"dossier"}
+            onChange={e=>edit({reportMode:e.target.value as "dossier"|"performance"})}>
+            <option value="dossier">Full Look-Through &amp; Performance Dossier (4 A4 pages)</option>
+            <option value="performance">Performance &amp; Holdings (2 A4 pages)</option>
+          </select></label>
+        <label className="omega-v3-field"><span>Joint ownership treatment</span>
+          <select className="form-input" value={portfolio.ownershipMode??"as-listed"}
+            onChange={e=>edit({ownershipMode:e.target.value as "as-listed"|"split-joint"})}>
+            <option value="as-listed">Show ownership as listed</option>
+            <option value="split-joint">Split joint ownership equally</option>
+          </select></label>
+        <label className="omega-v3-field"><span>Consolidated holdings</span>
+          <select className="form-input" value={portfolio.consolidation??"policy_fund"}
+            onChange={e=>edit({consolidation:e.target.value as "policy_fund"|"raw"})}>
+            <option value="policy_fund">Combine duplicate funds per policy</option>
+            <option value="raw">Show every schedule row separately</option>
+          </select></label>
       </section>
       <section className="panel padded omega-v3-card">
         <h2><small>02A</small> Holdings workbook</h2>
@@ -206,7 +260,7 @@ export default function V3PerformanceWorkspace(){
           <div><strong>{portfolio.policies.length} policies</strong>
             <small>{portfolio.policies.length?"Invested, withdrawn and current-value columns loaded":"Waiting for the Performance worksheet"}</small></div>
         </div>
-        <p className="omega-v3-hint">Individual transaction dates are not supplied by this workbook. The report therefore displays euro gains, not an unsupported cumulative percentage.</p>
+        <p className="omega-v3-hint">As in your original HTML, cumulative net-capital return = net gain ÷ net investment. This is not a time-weighted or annualised return.</p>
       </section>
     </div>
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
@@ -217,6 +271,9 @@ export default function V3PerformanceWorkspace(){
         <span className={mappedCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {mappedCount} / {portfolio.holdings.length} mapped</span>
         <label className="omega-v3-checkbox"><input type="checkbox" checked={onlyUnmapped} onChange={e=>setOnlyUnmapped(e.target.checked)}/> Show unmapped only</label>
+        <button className="btn quiet" type="button" onClick={()=>{setFundEditorSelected(null);setFundEditorOpen(true);}}>
+          <Plus size={15}/> Add fund
+        </button>
       </div></div>
       <div className="table-scroll"><table className="data-table omega-v3-table">
         <thead><tr><th>Schedule fund</th><th>Provider</th><th>Policy</th><th>Owner</th><th>Holding value</th><th>Omega fund library</th><th>Status</th></tr></thead>
@@ -228,14 +285,56 @@ export default function V3PerformanceWorkspace(){
             <option value="">Unmapped — choose approved fund</option>
             {approvedByProvider(h.provider,approvedFunds).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
           </select></td>
-          <td>{h.mappedFundId?<span className="omega-v3-good"><CheckCircle2 size={13}/> Matched</span>:<span className="omega-v3-warn"><AlertTriangle size={13}/> Review</span>}</td>
+          <td>{h.mappedFundId?<span className={approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?"omega-v3-good":"omega-v3-warn"}>
+              {approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?<CheckCircle2 size={13}/>:<AlertTriangle size={13}/>}
+              {approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?"Profile ready":"Add profile"}
+            </span>:<span className="omega-v3-warn"><AlertTriangle size={13}/> Review</span>}
+            {h.mappedFundId&&<button className="omega-v3-mini-edit" type="button"
+              onClick={()=>{setFundEditorSelected(h.mappedFundId);setFundEditorOpen(true);}}>Edit</button>}
+          </td>
         </tr>)}
         {!displayHoldings.length&&<tr><td colSpan={7}>All holdings are mapped.</td></tr>}
         </tbody></table></div>
     </section>}
+    {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
+      <div className="omega-v3-section-head"><div>
+        <span className="eyebrow">04 · PORTFOLIO LOOK-THROUGH</span><h2>Where your money is invested</h2>
+        <p className="muted">Calculated from the saved fund profiles. Unprofiled holdings remain un-split.</p>
+      </div></div>
+      <div className="omega-v3-metrics">
+        <Metric label="Holdings total" value={euro(look.total)}/>
+        <Metric label="Company shares" value={euro(look.equity)} detail={look.total?(look.equity/look.total*100).toFixed(2)+"%":"0.00%"}/>
+        <Metric label="Bonds / fixed income" value={euro(look.bonds)}/>
+        <Metric label="Weighted fund risk" value={look.weightedRisk===null?"N/A":look.weightedRisk.toFixed(1)+" / 7"} detail={look.weightedRisk===null?"No risk data":riskLabel(look.weightedRisk)}/>
+        <Metric label="Factsheet coverage" value={look.total?(look.confirmed/look.total*100).toFixed(2)+"%":"0.00%"}
+          detail={euro(look.unsplit)+" un-split"}/>
+      </div>
+      <div className="omega-v3-look-grid">
+        <div><h3>Region &amp; asset type</h3><div className="table-scroll">
+          <table className="data-table omega-v3-table omega-v3-look-table"><thead><tr><th>Region</th><th>Value</th><th>Share</th></tr></thead>
+          <tbody>{look.regions.map(region=><tr key={region.name}><td>{region.name}</td>
+            <td className="omega-v3-money">{euro(region.value)}</td><td className="omega-v3-money">{look.total?(region.value/look.total*100).toFixed(2)+"%":"—"}</td></tr>)}</tbody></table>
+        </div></div>
+        <div><h3>GICS equity sectors</h3><div className="table-scroll">
+          <table className="data-table omega-v3-table omega-v3-look-table"><thead><tr><th>Sector</th><th>Value</th><th>% of equity</th></tr></thead>
+          <tbody>{look.sectors.map(sector=><tr key={sector.name}><td>{sector.name}</td>
+            <td className="omega-v3-money">{euro(sector.value)}</td><td className="omega-v3-money">{sector.equityPct.toFixed(2)+"%"}</td></tr>)}</tbody></table>
+        </div></div>
+      </div>
+      <h3 className="omega-v3-section-subtitle">Largest underlying companies</h3>
+      <div className="table-scroll"><table className="data-table omega-v3-table omega-v3-look-table">
+        <thead><tr><th>Company</th><th>Fund(s) holding it</th><th>Confirmed value</th></tr></thead>
+        <tbody>{look.companies.length?look.companies.map(company=><tr key={company.name}>
+          <td><b>{company.name}</b></td><td>{company.funds.join(", ")}</td>
+          <td className="omega-v3-money">{company.value>0?euro(company.value)+" + Top-10*":"Top-10 only*"}</td>
+        </tr>):<tr><td colSpan={3}>Add Top-10 companies to fund profiles to populate this table.</td></tr>}</tbody>
+      </table></div>
+      {look.warnings.length>0&&<p className="omega-v3-status" role="status">{look.warnings.join(" ")}</p>}
+      <p className="fineprint">* Exact euro exposures require published company weights. Fund lists without those weights identify holdings but do not establish exact company exposure.</p>
+    </section>}
     <section className="panel padded omega-v3-section">
       <div className="omega-v3-section-head"><div>
-        <span className="eyebrow">04 · ACTUAL PERFORMANCE</span>
+        <span className="eyebrow">05 · ACTUAL PERFORMANCE</span>
         <h2>Portfolio performance</h2><p className="muted">Withdrawals are incorporated here. Amounts are sourced from the workbook and any subsequent manual corrections.</p>
       </div></div>
       <div className="omega-v3-metrics">
@@ -243,23 +342,29 @@ export default function V3PerformanceWorkspace(){
         <Metric label="Total withdrawn" value={euro(review.withdrawn)}/>
         <Metric label="Net invested" value={euro(review.netInvested)}/>
         <Metric label="Current policy value" value={euro(review.portfolioValue)}/>
-        <Metric label="Euro gain / loss" value={euro(review.gain)} detail="Not a cash-flow-adjusted percentage"/>
+        <Metric label="Net gain / return" value={euro(perf.gain)+" ("+(perf.returnPct===null?"Capital Recovered":(perf.returnPct>=0?"+":"")+perf.returnPct.toFixed(2)+"%")+")"}
+          detail="Simple net-capital cumulative return — original HTML method"/>
       </div>
       {portfolio.policies.length>0?<div className="table-scroll"><table className="data-table omega-v3-table">
-        <thead><tr><th>Provider</th><th>Policy number</th><th>Type</th><th>Owner</th><th>Invested (€)</th><th>Withdrawn (€)</th><th>Current value (€)</th><th>Gain / loss</th><th>Holdings difference</th></tr></thead>
+        <thead><tr><th>Provider</th><th>Policy number</th><th>Type</th><th>Owner</th><th>Invested (€)</th><th>Withdrawn (€)</th><th>Net invested (€)</th><th>Current value (€)</th><th>Gain / loss</th><th>Return</th><th>Holdings difference</th></tr></thead>
         <tbody>{review.policyRows.map(p=><tr key={p.id}>
           <td><b>{p.provider}</b></td><td>{p.policyNumber||"Unconfirmed"}</td>
           <td>{p.policyType}</td><td>{p.owner}</td>
           <td><input aria-label={"Invested for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.invested} onChange={e=>editPolicy(p.id,{invested:Number(e.target.value)})}/></td>
           <td><input aria-label={"Withdrawn for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.withdrawn} onChange={e=>editPolicy(p.id,{withdrawn:Number(e.target.value)})}/></td>
+          <td className="omega-v3-money">{euro(p.invested-p.withdrawn)}</td>
           <td><input aria-label={"Current value for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.currentValue} onChange={e=>editPolicy(p.id,{currentValue:Number(e.target.value)})}/></td>
           <td className="omega-v3-money">{euro(p.gain)}</td>
+          <td className="omega-v3-money">{p.invested-p.withdrawn>0
+            ?(((p.gain/(p.invested-p.withdrawn))*100)>=0?"+":"")+((p.gain/(p.invested-p.withdrawn))*100).toFixed(2)+"%"
+            :"Capital Recovered"}</td>
           <td className="omega-v3-money">{p.difference===null?"No matching holdings":euro(p.difference)}</td>
         </tr>)}</tbody>
         <tfoot><tr><th colSpan={4}>TOTAL · {portfolio.policies.length} policies</th>
           <th className="omega-v3-money">{euro(review.invested)}</th><th className="omega-v3-money">{euro(review.withdrawn)}</th>
-          <th className="omega-v3-money">{euro(review.portfolioValue)}</th>
-          <th className="omega-v3-money">{euro(review.gain)}</th><th></th>
+          <th className="omega-v3-money">{euro(perf.net)}</th><th className="omega-v3-money">{euro(review.portfolioValue)}</th>
+          <th className="omega-v3-money">{euro(review.gain)}</th>
+          <th className="omega-v3-money">{perf.returnPct===null?"Capital Recovered":(perf.returnPct>=0?"+":"")+perf.returnPct.toFixed(2)+"%"}</th><th></th>
         </tr></tfoot>
       </table></div>:<p className="omega-v3-empty">Upload a Holdings + Performance workbook to populate the condensed policy table.</p>}
       {portfolio.holdings.length>0&&<div className={differences?"omega-v3-reconcile omega-v3-reconcile-warn":"omega-v3-reconcile"}>
@@ -268,7 +373,7 @@ export default function V3PerformanceWorkspace(){
           <p>Holdings total {euro(review.holdingsTotal)} · Performance-sheet balance {euro(review.portfolioValue)}
           · Difference {euro(review.difference)}. {review.conflicts.length} policy-level variances; {review.orphanHoldings.length} unmatched holding rows.</p>
         </div></div>}
-      <p className="fineprint">Net euro gain = current policy value − (total invested − total withdrawn). The workbook does not contain dated contributions and withdrawals or opening and closing values for an arbitrary period. Modified Dietz cumulative returns are therefore withheld until those source records are supplied.</p>
+      <p className="fineprint">Original HTML methodology: net invested = total contributions − withdrawals; net gain = current balance − net invested; cumulative return (%) = net gain ÷ net invested × 100. If net invested is zero or negative, the report displays “Capital Recovered”. This is a net-capital comparison, not a time-weighted or annualised return.</p>
     </section>
     <section className="pdf-document-section omega-report-pdf omega-v3-preview" id="v3-pdf-preview">
       <div className="pdf-toolbar"><div className="pdf-toolbar-label"><FileText size={18}/><div>
@@ -278,13 +383,30 @@ export default function V3PerformanceWorkspace(){
           <RefreshCw size={15}/>{pdfBusy?"Generating…":pdfUrl?"Refresh preview":"Generate preview"}
         </button>
         <button className="btn primary" type="button" disabled={!pdfUrl||pdfBusy} onClick={download}><ArrowDownToLine size={15}/> Download PDF</button>
+        <button className="btn quiet" type="button" disabled={!portfolio.id||dirty||!canPdf||pdfBusy||savingReport}
+          title={!portfolio.id||dirty?"Save the client portfolio first":undefined}
+          onClick={saveReport}><Save size={15}/>{savingReport?"Saving…":"Save report to client"}</button>
       </div></div>
       {pdfUrl?<iframe className="pdf-document-frame" title="Omega portfolio performance PDF"
         src={pdfUrl+"#toolbar=0&navpanes=0&view=FitH"}/>:<div className="omega-report-pdf-empty">
         <FileText size={30}/><strong>{canPdf?"Ready to preview":"Upload and verify the workbook"}</strong>
         <span>{canPdf?"Generate the PDF to review the same file that will be downloaded.":"Client name, holdings and policy performance are required."}</span>
       </div>}
-      <p className="pdf-document-note">Changing any portfolio figure clears the previous PDF preview. The source workbook is not stored by the importer.</p>
+      <p className="pdf-document-note">Changing portfolio data or fund profiles clears the current PDF preview. Saved PDFs remain immutable and can be reopened later.</p>
+      <div className="omega-v3-report-archive">
+        <h3>Saved client reports {reports.length>0?"("+reports.length+")":""}</h3>
+        {!portfolio.id?<p className="muted">Save a client portfolio to start its report history.</p>:
+          reports.length===0?<p className="muted">No reports saved for this client yet.</p>:
+          <div className="omega-v3-report-list">{reports.map(report=><div key={report.id} className="omega-v3-report-row">
+            <div><strong>{report.reportType==="dossier"?"Full Dossier":"Performance Report"}</strong>
+              <small>{report.valuationDate+" · "+new Date(report.createdAt).toLocaleString("en-IE")}</small></div>
+            <button type="button" className="btn quiet" onClick={()=>{if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
+              setPdfUrl("/api/v3/reports/"+report.id);}}>Open saved PDF</button>
+            <a className="btn quiet" href={"/api/v3/reports/"+report.id} download={report.filename}>Download</a>
+          </div>)}</div>}
+      </div>
     </section>
+    {fundEditorOpen&&<V3FundEditor funds={approvedFunds} selectedId={fundEditorSelected}
+      onClose={()=>setFundEditorOpen(false)} onSaved={onFundSaved}/>}
   </section>;
 }

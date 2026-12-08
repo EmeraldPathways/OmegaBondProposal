@@ -1,132 +1,227 @@
 import React from "react";
-import {Document,Page,View,Text,StyleSheet,Svg,Path} from "@react-pdf/renderer";
+import {Document,Page,View,Text,Svg,Path,StyleSheet} from "@react-pdf/renderer";
 import {OMEGA_LOGO_PATHS} from "@/lib/branding/omega-logo-paths";
-import {portfolioAnalysis,type V3Portfolio} from "@/lib/v3-portfolio";
+import {type V3Portfolio,portfolioAnalysis} from "@/lib/v3-portfolio";
+import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
 
-const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF"};
-const style=StyleSheet.create({
-  page:{backgroundColor:C.white,paddingTop:36,paddingBottom:56,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:8,color:C.ink},
-  banner:{backgroundColor:C.wine,borderRadius:6,height:49,paddingHorizontal:14,justifyContent:"center"},
-  eyebrow:{color:C.gold,fontSize:7.8,letterSpacing:1.1,fontFamily:"Helvetica-Bold",marginTop:14},
-  title:{fontFamily:"Times-Roman",fontSize:25,color:C.wine,marginTop:5,marginBottom:6},
-  subtitle:{color:C.muted,fontSize:8,lineHeight:1.4},
-  sectionTitle:{fontFamily:"Times-Roman",fontSize:16,color:C.wine,marginTop:17,marginBottom:9},
-  metrics:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:12},
-  metric:{width:"19%",borderWidth:.6,borderColor:C.border,borderRadius:5,padding:7,minHeight:52,backgroundColor:C.pale},
-  metricLabel:{fontSize:6.7,color:C.muted,marginBottom:7},
-  metricValue:{fontSize:10,fontFamily:"Helvetica-Bold",color:C.wine},
-  head:{flexDirection:"row",backgroundColor:"#F3F2EE",borderBottomColor:C.border,borderBottomWidth:.6,paddingHorizontal:4,paddingVertical:5},
-  row:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.4,paddingHorizontal:4,paddingVertical:2,minHeight:15},
-  th:{fontSize:6.25,fontFamily:"Helvetica-Bold",color:C.muted},
-  td:{fontSize:6.45,color:C.ink,lineHeight:1.24},
-  note:{fontSize:7.1,color:C.muted,lineHeight:1.45,marginTop:9},
-  warning:{marginTop:10,padding:9,backgroundColor:"#FAF4F2",borderRadius:5},
-  footer:{position:"absolute",left:36,right:36,bottom:22,flexDirection:"row",justifyContent:"space-between",
-    borderTopColor:C.border,borderTopWidth:.6,paddingTop:7},
-  footerText:{fontSize:6.9,color:C.muted}
+export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
+const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF",green:"#34744c"};
+const s=StyleSheet.create({
+ page:{backgroundColor:C.white,paddingTop:33,paddingBottom:52,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:8,color:C.ink},
+ banner:{backgroundColor:C.wine,borderRadius:6,height:47,paddingHorizontal:13,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ bannerText:{fontSize:7,fontFamily:"Helvetica-Bold",color:"#FFFFFF",letterSpacing:.6},
+ eyebrow:{color:C.gold,fontSize:7,letterSpacing:1.05,fontFamily:"Helvetica-Bold",marginTop:12},
+ title:{fontFamily:"Times-Roman",fontSize:24,color:C.wine,marginTop:4,marginBottom:4},
+ subtitle:{color:C.muted,fontSize:8,lineHeight:1.35,marginBottom:7},
+ sectionTitle:{color:C.wine,fontFamily:"Times-Roman",fontSize:15,marginTop:12,marginBottom:6},
+ sectionKicker:{color:C.gold,fontSize:7,marginTop:11,fontFamily:"Helvetica-Bold",letterSpacing:1},
+ meta:{borderWidth:.6,borderColor:C.border,marginTop:6,marginBottom:4},
+ metaRow:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.3},
+ metaLabel:{width:"24%",padding:5,backgroundColor:C.pale,color:C.wine,fontSize:6.9,fontFamily:"Helvetica-Bold"},
+ metaValue:{width:"26%",padding:5,fontSize:7.3},
+ strip:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:8,marginBottom:5},
+ metric:{width:"19%",borderWidth:.6,borderColor:C.border,backgroundColor:C.pale,borderRadius:4,padding:6,minHeight:48},
+ metricLabel:{fontSize:6.4,color:C.muted,marginBottom:6},metricValue:{fontSize:10.1,color:C.wine,fontFamily:"Helvetica-Bold"},
+ head:{flexDirection:"row",backgroundColor:C.wine,paddingVertical:5,paddingHorizontal:4,minHeight:18},
+ row:{flexDirection:"row",borderBottomWidth:.35,borderBottomColor:C.border,paddingVertical:2.1,paddingHorizontal:4,minHeight:14},
+ subtotal:{backgroundColor:"#F3F2EE",borderTopColor:C.border,borderTopWidth:.4,paddingVertical:4},
+ tableHeadText:{color:C.white,fontFamily:"Helvetica-Bold",fontSize:6.3,lineHeight:1.2},
+ cell:{color:C.ink,fontSize:6.35,lineHeight:1.22},
+ cellBold:{fontFamily:"Helvetica-Bold"},
+ note:{fontSize:7,color:C.muted,lineHeight:1.4,marginTop:9},
+ callout:{backgroundColor:"#FAF4F2",borderLeftWidth:2,borderLeftColor:C.wine,padding:7,marginTop:9},
+ riskBox:{flexDirection:"row",gap:6,flexWrap:"wrap",borderWidth:.5,borderColor:C.border,backgroundColor:C.pale,padding:8,marginTop:8},
+ riskPill:{paddingVertical:4,paddingHorizontal:6,backgroundColor:"#EDECE8",borderRadius:3,fontSize:7},
+ footer:{position:"absolute",left:36,right:36,bottom:23,flexDirection:"row",justifyContent:"space-between",borderTopWidth:.5,borderTopColor:C.border,paddingTop:7},
+ footerText:{fontSize:6.8,color:C.muted},
+ barOuter:{backgroundColor:"#E9EAEB",height:6,width:"100%",borderRadius:2,marginTop:2},
+ barInner:{backgroundColor:C.wine,height:6,borderRadius:2}
 });
-const euro=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
-function Logo(){return <Svg width={125} height={33} viewBox="0 0 1024 266">
-  {OMEGA_LOGO_PATHS.map((d,i)=><Path key={i} d={d} fill="#FFFFFF" fillRule="evenodd"/>)}
+const euros=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",minimumFractionDigits:0,maximumFractionDigits:0}).format(n);
+const pct=(part:number,total:number)=>total>0?(part/total*100).toFixed(2)+"%":"0.00%";
+const decimal=(n:number)=>n.toFixed(2)+"%";
+const signed=(n:number)=>(n>=0?"+":"−")+euros(Math.abs(n));
+const ret=(n:number|null)=>n===null?"Capital Recovered":(n>=0?"+":"")+n.toFixed(2)+"%";
+function Logo(){return <Svg width={130} height={34} viewBox="0 0 1024 266">
+ {OMEGA_LOGO_PATHS.map((d,i)=><Path key={i} d={d} fill={C.white} fillRule="evenodd"/>)}
 </Svg>;}
-function Footer(){return <View style={style.footer} fixed>
-  <Text style={style.footerText}>OFM Financial Ltd T/A Omega Financial Management · regulated by the Central Bank of Ireland</Text>
-  <Text style={style.footerText} render={({pageNumber,totalPages})=>String(pageNumber)+" / "+String(totalPages)}/>
+function Footer(){return <View style={s.footer} fixed>
+ <Text style={s.footerText}>OFM Financial Ltd trading as Omega Financial Management is regulated by the Central Bank of Ireland.</Text>
+ <Text style={s.footerText} render={({pageNumber,totalPages})=>String(pageNumber)+" / "+String(totalPages)}/>
 </View>;}
-function Heading({title,subtitle}:{title:string;subtitle:string}){return <>
-  <View style={style.banner}><Logo/></View>
-  <Text style={style.eyebrow}>CLIENT INVESTMENT REPORT · ACTUAL HOLDINGS</Text>
-  <Text style={style.title}>{title}</Text>
-  <Text style={style.subtitle}>{subtitle}</Text>
+function Head({tag,title,subtitle}:{tag:string;title?:string;subtitle?:string}){
+ return <><View style={s.banner}><Logo/><Text style={s.bannerText}>{tag}</Text></View>
+ {title&&<Text style={s.title}>{title}</Text>}
+ {subtitle&&<Text style={s.subtitle}>{subtitle}</Text>}</>;
+}
+function Section({n,title}:{n:string;title:string}){return <>
+ <Text style={s.sectionKicker}>SECTION {n}</Text><Text style={s.sectionTitle}>{title}</Text>
 </>;}
-function Metric({label,value}:{label:string;value:string}){return <View style={style.metric}>
-  <Text style={style.metricLabel}>{label}</Text><Text style={style.metricValue}>{value}</Text>
+function Table({headers,widths,rows}:{headers:string[];widths:string[];rows:{cells:(string|number)[];bold?:boolean}[]}){
+ return <View>
+  <View style={s.head} wrap={false}>{headers.map((h,i)=><Text key={i} style={[s.tableHeadText,{width:widths[i],textAlign:i===headers.length-1?"right":"left"}]}>{h}</Text>)}</View>
+  {rows.map((r,j)=><View key={j} wrap={false} style={[s.row,r.bold?s.subtotal:{}]}>
+   {r.cells.map((c,i)=><Text key={i} style={[s.cell,r.bold?s.cellBold:{},{width:widths[i],textAlign:i===headers.length-1?"right":"left"}]}>{String(c)}</Text>)}
+  </View>)}
+ </View>;
+}
+function Metric({label,value}:{label:string;value:string}){return <View style={s.metric}><Text style={s.metricLabel}>{label}</Text><Text style={s.metricValue}>{value}</Text></View>;}
+function Bars({name,value,portion}:{name:string;value:string;portion:number}){return <View style={[s.row,{minHeight:16}]} wrap={false}>
+ <Text style={[s.cell,{width:"30%"}]}>{name}</Text>
+ <View style={{width:"25%",paddingRight:10}}><View style={s.barOuter}><View style={[s.barInner,{width:String(Math.max(0,Math.min(100,portion)))+"%"}]}/></View></View>
+ <Text style={[s.cell,{width:"45%",textAlign:"right"}]}>{value}</Text>
 </View>;}
-const cols=[["Provider","14%"],["Policy number","15%"],["Type","17%"],
-  ["Owner","12%"],["Invested","11%"],["Withdrawn","10%"],["Balance","11%"],["Gain","10%"]] as const;
-const c2=[["Provider","13%"],["Policy","17%"],["Fund holding","46%"],["Value","15%"],["Mapped","9%"]] as const;
-export default function V3PerformancePdf({portfolio}:{portfolio:V3Portfolio}){
-  const a=portfolioAnalysis(portfolio);
-  const title=portfolio.clientName||"Client investment portfolio";
-  const subtitle="Client: "+title+" · Valuation date: "+portfolio.valuationDate+" · Source: "+(portfolio.sourceFilename||"Imported workbook");
-  const haveMismatch=Math.abs(a.difference)>.02||a.conflicts.length>0||a.orphanHoldings.length>0;
-  const byProvider=new Map<string,{provider:string,count:number,invested:number,withdrawn:number,current:number,gain:number}>();
-  for(const p of a.policyRows){
-    const x=byProvider.get(p.provider)??{provider:p.provider,count:0,invested:0,withdrawn:0,current:0,gain:0};
-    x.count++;x.invested+=p.invested;x.withdrawn+=p.withdrawn;x.current+=p.currentValue;x.gain+=p.gain;
-    byProvider.set(p.provider,x);
-  }
-  return <Document author="Omega Financial Management" title="Omega Client Portfolio Performance">
-    <Page size="A4" wrap style={style.page}>
-      <Heading title="Investment Performance Report" subtitle={subtitle}/>
-      <View style={style.metrics}>
-        <Metric label="Total invested" value={euro(a.invested)}/>
-        <Metric label="Withdrawals" value={euro(a.withdrawn)}/>
-        <Metric label="Net invested" value={euro(a.netInvested)}/>
-        <Metric label="Current value" value={euro(a.portfolioValue)}/>
-        <Metric label="Net euro gain / loss" value={euro(a.gain)}/>
-      </View>
-      <Text style={style.sectionTitle}>Policy performance overview</Text>
-      <View style={style.head}>{cols.map(([l,w])=><Text key={l} style={[style.th,{width:w,textAlign:["Invested","Withdrawn","Balance","Gain"].includes(l)?"right":"left"}]}>{l}</Text>)}</View>
-      {a.policyRows.map((p,i)=><View key={p.id||i} style={style.row} wrap={false}>
-        <Text style={[style.td,{width:"14%"}]}>{p.provider}</Text>
-        <Text style={[style.td,{width:"15%"}]}>{p.policyNumber||"Unconfirmed"}</Text>
-        <Text style={[style.td,{width:"17%"}]}>{p.policyType}</Text>
-        <Text style={[style.td,{width:"12%"}]}>{p.owner}</Text>
-        <Text style={[style.td,{width:"11%",textAlign:"right"}]}>{euro(p.invested)}</Text>
-        <Text style={[style.td,{width:"10%",textAlign:"right"}]}>{euro(p.withdrawn)}</Text>
-        <Text style={[style.td,{width:"11%",textAlign:"right"}]}>{euro(p.currentValue)}</Text>
-        <Text style={[style.td,{width:"10%",textAlign:"right"}]}>{euro(p.gain)}</Text>
-      </View>)}
-      <View style={[style.row,{backgroundColor:C.pale,paddingVertical:7}]} wrap={false}>
-        <Text style={[style.th,{width:"58%"}]}>TOTAL · {portfolio.policies.length} POLICIES</Text>
-        <Text style={[style.th,{width:"11%",textAlign:"right"}]}>{euro(a.invested)}</Text>
-        <Text style={[style.th,{width:"10%",textAlign:"right"}]}>{euro(a.withdrawn)}</Text>
-        <Text style={[style.th,{width:"11%",textAlign:"right"}]}>{euro(a.portfolioValue)}</Text>
-        <Text style={[style.th,{width:"10%",textAlign:"right"}]}>{euro(a.gain)}</Text>
-      </View>
-      <Text style={style.sectionTitle}>Summary by provider</Text>
-      <View style={style.head}>
-        {(["Provider","Policies","Invested","Withdrawn","Current balance","Gain / loss"] as const)
-          .map((h,i)=><Text key={h} style={[style.th,{width:["21%","11%","18%","17%","18%","15%"][i],textAlign:i>1?"right":"left"}]}>{h}</Text>)}
-      </View>
-      {Array.from(byProvider.values()).map(x=><View key={x.provider} style={style.row} wrap={false}>
-        <Text style={[style.td,{width:"21%"}]}>{x.provider}</Text><Text style={[style.td,{width:"11%"}]}>{x.count}</Text>
-        <Text style={[style.td,{width:"18%",textAlign:"right"}]}>{euro(x.invested)}</Text>
-        <Text style={[style.td,{width:"17%",textAlign:"right"}]}>{euro(x.withdrawn)}</Text>
-        <Text style={[style.td,{width:"18%",textAlign:"right"}]}>{euro(x.current)}</Text>
-        <Text style={[style.td,{width:"15%",textAlign:"right"}]}>{euro(x.gain)}</Text>
-      </View>)}
-      {haveMismatch&&<View style={style.warning} wrap={false}><Text style={{fontSize:7.2,color:C.wine,fontFamily:"Helvetica-Bold"}}>Reconciliation requires review</Text>
-        <Text style={style.note}>The holdings and policy-current-value totals differ by {euro(a.difference)}. Policy-level differences: {a.conflicts.length}; unmatched holdings: {a.orphanHoldings.length}. Do not describe the report as reconciled until these differences are resolved.</Text>
-      </View>}
-      <Text style={style.note}>The workbook provides summary invested and withdrawn amounts but not individual cash-flow dates. Euro gain / loss = current value − invested + withdrawn. No cumulative or annualised investment percentage is reported without the dated cash-flow evidence required for an appropriate calculation.</Text>
-      <Footer/>
-    </Page>
-    <Page size="A4" wrap style={style.page}>
-      <Heading title="Fund Holdings Schedule" subtitle={subtitle}/>
-      <View style={style.metrics}>
-        <Metric label="Fund holdings" value={String(portfolio.holdings.length)}/>
-        <Metric label="Holdings total" value={euro(a.holdingsTotal)}/>
-        <Metric label="Policy balance total" value={euro(a.portfolioValue)}/>
-        <Metric label="Reconciliation difference" value={euro(a.difference)}/>
-        <Metric label="Mapped holdings" value={String(portfolio.holdings.filter(x=>x.mappedFundId).length)}/>
-      </View>
-      <Text style={style.sectionTitle}>Detailed holdings</Text>
-      <View style={style.head}>{c2.map(([name,width],i)=><Text key={name} style={[style.th,{width,textAlign:i===3?"right":"left"}]}>{name}</Text>)}</View>
-      {portfolio.holdings.map((h,i)=><View key={h.id||i} style={style.row} wrap={false}>
-        <Text style={[style.td,{width:"13%"}]}>{h.provider}</Text>
-        <Text style={[style.td,{width:"17%"}]}>{h.policyNumber||"Unconfirmed"}</Text>
-        <Text style={[style.td,{width:"46%"}]}>{h.fundName}</Text>
-        <Text style={[style.td,{width:"15%",textAlign:"right"}]}>{euro(h.value)}</Text>
-        <Text style={[style.td,{width:"9%"}]}>{h.mappedFundId?"Yes":"Review"}</Text>
-      </View>)}
-      <View style={[style.row,{backgroundColor:C.pale,paddingVertical:7}]} wrap={false}>
-        <Text style={[style.th,{width:"85%"}]}>TOTAL HOLDINGS VALUE</Text>
-        <Text style={[style.th,{width:"15%",textAlign:"right"}]}>{euro(a.holdingsTotal)}</Text>
-      </View>
-      <Text style={style.note}>Fund name mapping confirms a record in the Omega fund library; it does not independently verify security-level look-through or the client's fund return. Geographic/sector allocations are not estimated where suitable underlying evidence is unavailable.</Text>
-      <Footer/>
-    </Page>
-  </Document>;
+function CaseMeta({portfolio}:{portfolio:V3Portfolio}){return <Text style={s.subtitle}>
+ {"Prepared for "+portfolio.clientName+" · Valuation date "+portfolio.valuationDate+" · Source "+portfolio.sourceFilename}
+ </Text>;}
+function PageOne({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const x=computeLookThrough(portfolio,funds);
+ const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
+ const regionRows=x.regions.map(r=>({cells:[r.name,r.name.includes("Un-split")?"Un-split":"Fund profile",
+   r.funds.map(f=>f.name+" ("+euros(f.value)+")").join(", "),euros(r.value),pct(r.value,x.total)]}));
+ regionRows.push({cells:["Total Company Shares","Equity sleeves","Global equity exposure",euros(x.equity),pct(x.equity,x.total)]});
+ regionRows.push({cells:["Bonds / Fixed Income","Asset mix","Government and corporate bond sleeves",euros(x.bonds),pct(x.bonds,x.total)]});
+ regionRows.push({cells:["Property, Alternatives & Other","Asset mix","Diversifying assets",euros(x.property+x.alts),pct(x.property+x.alts,x.total)]});
+ regionRows.push({cells:["Cash & Money Market","Asset mix","Fund liquidity",euros(x.cash),pct(x.cash,x.total)]});
+ regionRows.push({cells:["Total Portfolio","All holdings",portfolio.clientName,euros(x.total),"100.00%"]});
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER" title="Where Your Money Is Invested"
+    subtitle="Household look-through breakdown by region, sector, largest companies, risk profile and performance"/>
+  <View style={s.meta}>
+   <View style={s.metaRow}><Text style={s.metaLabel}>TOTAL PORTFOLIO VALUE</Text><Text style={s.metaValue}>{euros(x.total)}</Text>
+    <Text style={s.metaLabel}>PREPARED FOR</Text><Text style={s.metaValue}>{portfolio.clientName}</Text></View>
+   <View style={s.metaRow}><Text style={s.metaLabel}>PROVIDERS & PLANS</Text>
+    <Text style={s.metaValue}>{x.providers+" Providers · "+x.policies+" Policies · "+x.funds+" Funds"}</Text>
+    <Text style={s.metaLabel}>WEIGHTED RISK (1–7)</Text>
+    <Text style={s.metaValue}>{x.weightedRisk===null?"Not available":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text></View>
+   <View style={s.metaRow}><Text style={s.metaLabel}>FACTSHEET COVERAGE</Text>
+    <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" confirmed / "+pct(x.unsplit,x.total)+" un-split"}</Text>
+    <Text style={s.metaLabel}>SHARES / SAFER ASSETS</Text>
+    <Text style={s.metaValue}>{pct(x.equity,x.total)+" / "+pct(x.nonEquity,x.total)}</Text></View>
+  </View>
+  <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
+  <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
+  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in company shares, and "+euros(x.nonEquity)+" ("+pct(x.nonEquity,x.total)+") in other assets.")}</Text></View>
+  <Section n="01" title="Where Your Money Is Invested by Region & Asset Type"/>
+  <Table headers={["REGION OR ASSET TYPE","DATA SOURCE","MAIN FUNDS CONTRIBUTING","VALUE (€)","% SHARE"]}
+    widths={["24%","14%","40%","12%","10%"]} rows={regionRows}/>
+  {x.unsplit>0&&<Text style={s.note}>{pct(x.unsplit,x.total)} of the portfolio has un-split or unavailable fund profile information. These values have not been attributed to an unverified region.</Text>}
+  <Footer/>
+ </Page>;
+}
+function PageTwo({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const x=computeLookThrough(portfolio,funds);
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"/><CaseMeta portfolio={portfolio}/>
+  <Section n="02" title="Look-Through Equity Sector Exposure (GICS Breakdown)"/>
+  <Table headers={["GICS SECTOR / ASSET SLEEVE","EST. VALUE","% OF PORTFOLIO","% OF EQUITY"]}
+    widths={["45%","18%","18%","19%"]}
+    rows={[...x.sectors.map(r=>({cells:[r.name,euros(r.value),decimal(r.pct),decimal(r.equityPct)]})),
+      {cells:["Total Equity Sleeve",euros(x.equity),pct(x.equity,x.total),"100.00%"],bold:true},
+      {cells:["Non-Equity",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"]},
+      {cells:["Total Portfolio Allocation",euros(x.total),"100.00%","—"],bold:true}]}/>
+  <Section n="03" title="The 10 Largest Companies You Own"/>
+  <Table headers={["RANK","COMPANY NAME","FUNDS HOLDING THIS COMPANY","CONFIRMED VALUE"]}
+    widths={["7%","30%","45%","18%"]}
+    rows={x.companies.length?x.companies.map((r,i)=>({cells:[i+1,r.name,r.funds.join(", "),r.value>0?euros(r.value)+" + Top-10*":"Top-10 Holding*"]}))
+      :[{cells:["—","Company holdings not provided","Enter Top-10 holdings in Fund Library","—"]}]}/>
+  <Text style={s.note}>* Exact euro exposures are shown only when published company weights have been supplied; a Top-10 company name without a weight identifies an underlying holding but does not establish an exact portfolio exposure.</Text>
+  <Text style={s.note}>GICS data is based on the saved fund profiles. A proxy or client-input classification is displayed as supplied and should be checked against the relevant factsheet.</Text>
+  <Footer/>
+ </Page>;
+}
+function PageThree({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const x=computeLookThrough(portfolio,funds);
+ const providerGroups=new Map<string,typeof x.rows>();
+ for(const h of x.rows)providerGroups.set(h.provider,[...(providerGroups.get(h.provider)??[]),h]);
+ const rows:{cells:(string|number)[];bold?:boolean}[]=[];
+ for(const [provider,items] of [...providerGroups].sort((a,b)=>a[0].localeCompare(b[0]))){
+  for(const h of items)rows.push({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,h.risk??"—",h.profile?decimal(h.equityPct):"—",euros(h.equityValue),euros(h.value)]});
+  const amount=items.reduce((n,h)=>n+h.value,0),eq=items.reduce((n,h)=>n+h.equityValue,0);
+  rows.push({cells:[provider+" subtotal",String(items.length)+" line(s)","","","",""+pct(eq,amount),euros(eq),euros(amount)],bold:true});
+ }
+ rows.push({cells:["Total Portfolio",String(x.rows.length)+" lines","","",x.weightedRisk?.toFixed(1)??"—",pct(x.equity,x.total),euros(x.equity),euros(x.total)],bold:true});
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"/><CaseMeta portfolio={portfolio}/>
+  <Section n="04" title="Portfolio Risk Profile (1–7 Scale)"/>
+  <View style={s.riskBox}>
+   <Text style={s.riskPill}>WEIGHTED RISK: {x.weightedRisk?.toFixed(1)??"N/A"} / 7 {x.weightedRisk===null?"":"("+riskLabel(x.weightedRisk)+")"}</Text>
+   <Text style={s.riskPill}>Low (1–2): {euros(x.riskBands.low)}</Text>
+   <Text style={s.riskPill}>Low–Med (3): {euros(x.riskBands.lowMed)}</Text>
+   <Text style={s.riskPill}>Medium (4): {euros(x.riskBands.medium)}</Text>
+   <Text style={s.riskPill}>Med–High (5): {euros(x.riskBands.medHigh)}</Text>
+   <Text style={s.riskPill}>High (6–7): {euros(x.riskBands.high)}</Text>
+  </View>
+  <Section n="05" title="Consolidated Holdings by Provider & Policy"/>
+  <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ %","EQUITY (€)","TOTAL (€)"]}
+    widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows}/>
+  <Text style={s.note}>Look-through percentages are calculated from the latest adviser-entered fund profiles and uploaded holdings values. Weighted risk is based on the mapped funds' risk ratings; it does not model diversification. Provider classifications and estimates should be reviewed before client use.</Text>
+  <Footer/>
+ </Page>;
+}
+function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boolean}){
+ const x=performanceSummary(portfolio);
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="PORTFOLIO PERFORMANCE REPORT" title={compact?"Cumulative Portfolio Performance Review":undefined}
+    subtitle={compact?"Contributions and withdrawals compared against current policy valuations":undefined}/>
+  <CaseMeta portfolio={portfolio}/>
+  <Section n={compact?"01":"06"} title="Cumulative Policy Performance (Net of Withdrawals)"/>
+  <View style={s.strip}>
+    <Metric label="TOTAL INVESTED" value={euros(x.invested)}/>
+    <Metric label="TOTAL WITHDRAWN" value={euros(x.withdrawn)}/>
+    <Metric label="NET INVESTMENT" value={euros(x.net)}/>
+    <Metric label="CURRENT BALANCE" value={euros(x.balance)}/>
+    <Metric label="NET GAIN / RETURN" value={signed(x.gain)+" ("+ret(x.returnPct)+")"}/>
+  </View>
+  <Table headers={["PROVIDER","POLICY","POLICY TYPE","OWNER","START DATE","INVESTED","WITHDRAWN","NET INV.","BALANCE","GAIN","RETURN"]}
+    widths={["10%","8%","12%","10%","10%","9%","9%","8%","9%","8%","7%"]}
+    rows={[...x.rows.map(r=>({cells:[r.provider,r.policyNumber,r.policyType,r.owner,r.startDate??"—",
+      euros(r.invested),euros(r.withdrawn),euros(r.net),euros(r.currentValue),signed(r.gain),ret(r.returnPct)]})),
+      {cells:["TOTAL",String(x.rows.length)+" policies","","","",euros(x.invested),euros(x.withdrawn),euros(x.net),euros(x.balance),signed(x.gain),ret(x.returnPct)],bold:true}]}/>
+  <Section n={compact?"02":"07"} title="Performance by Product Group & Provider"/>
+  <Text style={[s.note,{marginBottom:4}]}>BY PRODUCT GROUP</Text>
+  <Table headers={["PRODUCT GROUP","NET INVESTED","BALANCE","NET GAIN","RETURN"]}
+    widths={["40%","15%","15%","15%","15%"]}
+    rows={x.byProduct.map(g=>({cells:[g.name+" ("+g.count+")",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)]}))}/>
+  <Text style={[s.note,{marginBottom:4}]}>BY PROVIDER</Text>
+  <Table headers={["PROVIDER","NET INVESTED","BALANCE","NET GAIN","RETURN"]}
+    widths={["40%","15%","15%","15%","15%"]}
+    rows={x.byProvider.map(g=>({cells:[g.name+" ("+g.count+")",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)]}))}/>
+  <Text style={s.note}>Performance Methodology & Risk Warning: As in the supplied HTML, cumulative net-capital return compares current balances against net investment (total contributions less withdrawals). This is a simple cash-capital comparison, not a time-weighted return or annualised figure. Contributions made recently have had shorter investment periods. Past performance is not a reliable guide to future performance.</Text>
+  <Footer/>
+ </Page>;
+}
+function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const a=computeLookThrough(portfolio,funds),b=portfolioAnalysis(portfolio);
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="PORTFOLIO PERFORMANCE REPORT" title="Fund Holdings Schedule" subtitle="Consolidated holdings at the selected valuation date"/>
+  <CaseMeta portfolio={portfolio}/>
+  <View style={s.strip}>
+   <Metric label="TOTAL HOLDINGS" value={euros(a.total)}/>
+   <Metric label="POLICY BALANCES" value={euros(b.portfolioValue)}/>
+   <Metric label="DIFFERENCE" value={euros(a.total-b.portfolioValue)}/>
+   <Metric label="MAPPED FUNDS" value={String(a.rows.filter(h=>h.profile).length)}/>
+  </View>
+  <Table headers={["PROVIDER","POLICY","FUND NAME","OWNER","RISK","EQUITY %","VALUE"]}
+    widths={["14%","14%","29%","13%","7%","10%","13%"]}
+    rows={a.rows.map(h=>({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,h.risk??"—",
+      h.profile?decimal(h.equityPct):"—",euros(h.value)]}))}/>
+  {Math.abs(a.total-b.portfolioValue)>.02&&<View style={s.callout}>
+    <Text style={s.note}>Reconciliation requires review: fund holdings total differs from policy balances by {euros(a.total-b.portfolioValue)}.</Text>
+  </View>}
+  <Footer/>
+ </Page>;
+}
+export default function V3PerformancePdf({portfolio,funds=[]}:V3ReportProps){
+ return <Document author="Omega Financial Management" title={portfolio.reportMode==="performance"?"Omega Performance Report":"Omega Portfolio Look-Through and Performance Dossier"}>
+ {portfolio.reportMode==="performance"?<>
+   <PerformancePage portfolio={portfolio} compact/>
+   <PerformanceHoldings portfolio={portfolio} funds={funds}/>
+ </>:<>
+   <PageOne portfolio={portfolio} funds={funds}/>
+   <PageTwo portfolio={portfolio} funds={funds}/>
+   <PageThree portfolio={portfolio} funds={funds}/>
+   <PerformancePage portfolio={portfolio}/>
+ </>}
+ </Document>;
 }

@@ -3,6 +3,7 @@ import "./globals.css";
 import "./auth.css";
 import "./v2-performance.css";
 import "./v3-performance.css";
+import "./v3-fund-editor.css";
 export const metadata: Metadata = {
   title: "Omega | Bond Proposal Generator",
   description: "Omega Financial Management investment bond portfolio analysis and proposal workspace.",

@@ -1,0 +1,35 @@
+/* V3 fund profile editor — layout intentionally mirrors the supplied compact HTML editor. */
+.omega-fund-overlay{position:fixed;inset:0;z-index:3200;background:rgba(22,21,21,.58);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.omega-fund-modal{background:#fff;width:min(950px,100%);max-height:calc(100vh - 36px);overflow-y:auto;border-radius:4px;padding:17px 18px 14px;box-shadow:0 20px 70px rgba(0,0,0,.24);font-family:Arial,sans-serif;color:#333}
+.omega-fund-modal *{box-sizing:border-box}
+.omega-fund-modal-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:2px 0 12px;border-bottom:1px solid #ddd}
+.omega-fund-modal-head h2{color:#671e27;font-size:17px;margin:0;font-weight:700}
+.omega-fund-modal-head-actions{display:flex;gap:9px;align-items:center}
+.omega-fund-modal .omega-fund-existing{width:min(230px,40vw)}
+.omega-fund-modal input,.omega-fund-modal select,.omega-fund-modal textarea{border:1px solid #ccc;border-radius:4px;background:#fff;color:#333;font-family:inherit;font-size:11px;width:100%;margin:0;min-height:27px;padding:5px 8px}
+.omega-fund-modal .omega-fund-quick{padding:10px;border:1px solid #e5cacf;background:#fbf7f8;border-radius:5px;margin:10px 0}
+.omega-fund-quick>strong{display:block;font-size:11px;margin-bottom:7px}
+.omega-fund-paste-flex{display:flex;gap:8px;align-items:flex-start}
+.omega-fund-modal textarea{resize:vertical;min-height:43px;flex:1;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}
+.omega-fund-paste-flex .btn{min-height:43px;font-weight:700;padding:10px 13px;font-size:11px;white-space:nowrap}
+.omega-fund-modal-section{border:1px solid #ddd;border-radius:5px;padding:10px 11px;margin-bottom:10px;background:#fafafa}
+.omega-fund-fields{display:grid;gap:7px 9px}
+.omega-fund-head-fields{grid-template-columns:1fr 1.5fr .8fr .7fr}
+.omega-fund-basis-fields{grid-template-columns:1fr 1fr 1fr 2fr;margin-top:8px}
+.omega-fund-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.omega-fund-grid-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.omega-fund-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.omega-fund-fields label{min-width:0;display:flex;flex-direction:column;gap:3px}
+.omega-fund-fields label span{font-size:10px;color:#444}
+.omega-fund-grid-5 input,.omega-fund-grid-6 input,.omega-fund-grid-4 input{text-align:right}
+.omega-fund-section-title{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:23px;margin-bottom:5px}
+.omega-fund-section-title>strong{font-size:11px}
+.omega-fund-section-tools{display:flex;gap:5px;align-items:center}
+.omega-fund-good,.omega-fund-bad{padding:4px 8px;font-size:10px;font-weight:600;border-radius:10px}
+.omega-fund-good{background:#e6f4eb;color:#287a49}.omega-fund-bad{background:#fff1d9;color:#9b620c}
+.omega-fund-outline{border:1px solid #671e27!important;background:#fff!important;color:#671e27!important;padding:5px 10px!important;border-radius:4px!important;cursor:pointer;font-size:10px!important;font-weight:600}
+.omega-fund-outline:hover{background:#faf0f1!important}
+.omega-fund-modal-bottom{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-height:32px}
+.omega-fund-message{margin-right:auto;max-width:70%;color:#671e27;font-size:11px}
+.omega-fund-modal-bottom .btn{font-size:11px;padding:9px 13px;font-weight:700}
+@media(max-width:760px){.omega-fund-modal{padding:12px}.omega-fund-modal-head{align-items:flex-start;flex-direction:column}.omega-fund-modal-head-actions{width:100%}.omega-fund-modal .omega-fund-existing{width:100%}.omega-fund-head-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-basis-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-grid-5,.omega-fund-grid-6,.omega-fund-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-section-title{align-items:flex-start}.omega-fund-paste-flex{flex-direction:column}.omega-fund-paste-flex .btn{width:100%}}

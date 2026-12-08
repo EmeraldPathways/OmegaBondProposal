@@ -1,0 +1,136 @@
+"use client";
+
+import React,{useEffect,useMemo,useState} from "react";
+import {ASSET,REGION,GICS,LABELS,emptyFundProfile,parseFundPaste,
+  normalizeProfile,sumProfile,profileWarnings,type FundEntry,type FundProfile} from "@/lib/v3-fund-profiles";
+
+type Props={funds:FundEntry[];selectedId?:string|null;onSaved:(fund:FundEntry)=>void;onClose:()=>void};
+const groups=[
+  {id:"asset",title:"Asset Mix (% of Total Fund — must sum to 100%)",keys:ASSET},
+  {id:"region",title:"Regional Equity Split (% of Equity Sleeve — 100% if Equity > 0%)",keys:REGION},
+  {id:"gics",title:"GICS Equity Sectors (% of Equity Sleeve — 100% if Equity > 0%)",keys:GICS}
+] as const;
+const allKeys=[...ASSET,...REGION,...GICS];
+const risks=["Very Low","Low","Low–Med","Medium","Med–High","High","Very High"];
+export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
+  const [picked,setPicked]=useState(selectedId??"");
+  const [form,setForm]=useState<FundProfile>(()=>emptyFundProfile());
+  const [quick,setQuick]=useState("");
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const existing=useMemo(()=>funds.find(f=>f.id===picked),[funds,picked]);
+  useEffect(()=>{
+    const f=funds.find(item=>item.id===picked);
+    setForm(f?.profile
+      ?{...emptyFundProfile(),...f.profile,id:f.id,version:f.version??undefined,Provider:f.provider,Fund_Name:f.name}
+      :{...emptyFundProfile(),...(f?{id:f.id,Provider:f.provider,Fund_Name:f.name}:{})});
+    setMessage("");setQuick("");
+  },[picked,funds]);
+  useEffect(()=>{
+    function onKey(e:KeyboardEvent){if(e.key==="Escape")onClose();}
+    window.addEventListener("keydown",onKey);
+    return()=>window.removeEventListener("keydown",onKey);
+  },[onClose]);
+  function update<K extends keyof FundProfile>(key:K,value:FundProfile[K]){
+    setForm(old=>({...old,[key]:value}));
+  }
+  function quickFill(){
+    try{
+      const partial=parseFundPaste(quick);
+      // A pasted item must not silently change which existing fund ID is being edited.
+      const {id:_ignoredId,version:_ignoredVersion,...data}=partial;
+      void _ignoredId;void _ignoredVersion;
+      setForm(old=>({...old,...data}));
+      setMessage("JSON / CSV loaded — verify the percentage totals before saving.");
+    }catch(e){setMessage(e instanceof Error?e.message:"Could not parse JSON or CSV row.");}
+  }
+  async function save(){
+    if(!form.Provider.trim()||!form.Fund_Name.trim()){
+      setMessage("Please enter both Provider and Fund Name.");return;
+    }
+    const issues=profileWarnings(form);
+    if(issues.length&&!window.confirm(issues.join("\n")+"\nSave this fund anyway, as in the original HTML?"))return;
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch("/api/v3/funds",{
+        method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(form)
+      });
+      const json=await response.json();
+      if(!response.ok)throw Error(json.error??"Could not save this fund.");
+      onSaved(json.fund as FundEntry);
+    }catch(err){setMessage(err instanceof Error?err.message:"Could not save fund.");}
+    finally{setBusy(false);}
+  }
+  const percentages=allKeys.map((key,i)=>({key,label:LABELS[i]}));
+  return <div className="omega-fund-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="omega-fund-modal" role="dialog" aria-modal="true" aria-label="Add or edit Omega fund">
+      <div className="omega-fund-modal-head">
+        <h2>{existing?"Editing: "+existing.name:"Add New Fund to Library"}</h2>
+        <div className="omega-fund-modal-head-actions">
+          <select aria-label="Choose fund to edit" className="omega-fund-existing" value={picked} onChange={e=>setPicked(e.target.value)}>
+            <option value="">-- Create Brand New Fund --</option>
+            {funds.map(f=><option key={f.id} value={f.id}>{f.provider+" · "+f.name}</option>)}
+          </select>
+          <button type="button" className="omega-fund-outline" onClick={onClose}>Close</button>
+        </div>
+      </div>
+      <div className="omega-fund-quick">
+        <strong>Quick-Paste Fund Row (JSON or CSV row extracted from a factsheet)</strong>
+        <div className="omega-fund-paste-flex">
+          <textarea aria-label="Quick-paste fund JSON or CSV" placeholder={'Paste JSON e.g. {"Provider":"Irish Life","Fund_Name":"MAPS 4","Risk_Rating":4,"Equity_Pct":55,...} OR a CSV line'}
+            value={quick} onChange={e=>setQuick(e.target.value)}/>
+          <button type="button" className="btn primary" onClick={quickFill}>Auto-Fill Form</button>
+        </div>
+      </div>
+      <div className="omega-fund-modal-section">
+        <div className="omega-fund-fields omega-fund-head-fields">
+          <label><span>Provider</span><input placeholder="e.g. Irish Life" value={form.Provider} onChange={e=>update("Provider",e.target.value)}/></label>
+          <label><span>Fund Name (Clean Name)</span><input placeholder="e.g. MAPS 4" value={form.Fund_Name} onChange={e=>update("Fund_Name",e.target.value)}/></label>
+          <label><span>Factsheet Date</span><input placeholder="31/10/2026" value={form.Factsheet_Date} onChange={e=>update("Factsheet_Date",e.target.value)}/></label>
+          <label><span>Risk Rating (1–7)</span><select value={form.Risk_Rating} onChange={e=>update("Risk_Rating",Number(e.target.value))}>
+            {risks.map((name,i)=><option key={i} value={i+1}>{i+1+" — "+name}</option>)}
+          </select></label>
+        </div>
+        <div className="omega-fund-fields omega-fund-basis-fields">
+          <label><span>Asset Basis</span><select value={form.Asset_Basis} onChange={e=>update("Asset_Basis",e.target.value as FundProfile["Asset_Basis"])}>
+            {["Exact","Proxy","Client-Input"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span>Region Basis</span><select value={form.Region_Basis} onChange={e=>update("Region_Basis",e.target.value as FundProfile["Region_Basis"])}>
+            {["Exact","Unsplit","N/A"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span>GICS Basis</span><select value={form.GICS_Basis} onChange={e=>update("GICS_Basis",e.target.value as FundProfile["GICS_Basis"])}>
+            {["Exact","Exact+Split","Proxy","Client-Input","N/A"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span>Top-10 Companies (comma-separated, optional)</span>
+            <input placeholder="Apple Inc, Microsoft Corporation, NVIDIA Corporation" value={form.Top10.join(", ")}
+              onChange={e=>update("Top10",e.target.value.split(",").map(x=>x.trim()).filter(Boolean))}/>
+          </label>
+        </div>
+      </div>
+      {groups.map((group,i)=>{
+        const total=sumProfile(form,group.keys);
+        const ok=Math.abs(total-100)<.15||(i>0&&form.Equity_Pct===0&&Math.abs(total)<.05);
+        const fields=percentages.slice(i===0?0:i===1?ASSET.length:ASSET.length+REGION.length,
+          i===0?ASSET.length:i===1?ASSET.length+REGION.length:percentages.length);
+        return <div className="omega-fund-modal-section" key={group.id}>
+          <div className="omega-fund-section-title">
+            <strong>{group.title}</strong>
+            <div className="omega-fund-section-tools"><span className={ok?"omega-fund-good":"omega-fund-bad"}>{total.toFixed(1)}%</span>
+              <button type="button" className="omega-fund-outline" onClick={()=>setForm(old=>normalizeProfile(old,group.keys))}>Normalize 100%</button>
+            </div>
+          </div>
+          <div className={"omega-fund-fields omega-fund-grid-"+(i===0?5:i===1?6:4)}>
+            {fields.map(({key,label})=><label key={key}><span>{label} %</span>
+              <input aria-label={label+" percentage"} type="number" step="0.1" min="0" max="100"
+                value={Number((form as unknown as Record<string,number>)[key]??0)}
+                onChange={e=>setForm(old=>({...old,[key]:Number(e.target.value)}))}/>
+            </label>)}
+          </div>
+        </div>;
+      })}
+      <div className="omega-fund-modal-bottom">
+        {message&&<span className="omega-fund-message" role="status">{message}</span>}
+        <button type="button" className="omega-fund-outline" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn primary" disabled={busy} onClick={save}>{busy?"Saving…":"Save Fund to Library"}</button>
+      </div>
+    </div>
+  </div>;
+}

@@ -30,6 +30,32 @@ test("V3 PDF is protected by authenticated POST endpoint and current fund librar
   assert.match(code,/Invalid request origin/);
   assert.match(code,/renderToBuffer/);
   const funds=source("src/app/api/v3/funds/route.ts");
-  assert.match(funds,/public\.fund_active_names/);
+  const library=source("src/lib/server/v3-fund-library.ts");
+  assert.match(library,/public\.fund_active_names/);
   assert.match(funds,/v2DatabaseGuard/);
+  assert.match(funds,/fundProfileSchema/);
+});
+
+test("Exact HTML fund editor fields and client report recall are wired into both tabs",()=>{
+ const edit=source("src/components/v3-fund-editor.tsx");
+ assert.match(edit,/Quick-Paste Fund Row/);
+ assert.match(edit,/Asset Mix/);
+ assert.match(edit,/Regional Equity Split/);
+ assert.match(edit,/GICS Equity Sectors/);
+ assert.match(edit,/Normalize 100%/);
+ assert.match(edit,/Save Fund to Library/);
+ assert.match(source("src/components/workspace.tsx"),/<V3FundLibraryControls\/>/);
+ const performance=source("src/components/v3-performance-workspace.tsx");
+ assert.match(performance,/Save report to client/);
+ assert.match(performance,/Saved client reports/);
+ assert.match(performance,/Full Look-Through/);
+});
+test("Saved PDFs are immutable Neon snapshots with admin-only retrieval",()=>{
+ const save=source("src/app/api/v3/reports/route.ts");
+ const read=source("src/app/api/v3/reports/[id]/route.ts");
+ assert.match(save,/v3_report_snapshots/);
+ assert.match(save,/renderToBuffer/);
+ assert.match(save,/decode\(\$10,'base64'\)/);
+ assert.match(read,/encode\(pdf_bytes,'base64'\)/);
+ assert.match(read,/await auth\(\)/);
 });

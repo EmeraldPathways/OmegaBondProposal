@@ -23,6 +23,9 @@ export const v3PortfolioSchema=z.object({
   valuationDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   sourceFilename:z.string().max(220),
   importedAt:z.string().optional(),
+  reportMode:z.enum(["dossier","performance"]).optional(),
+  ownershipMode:z.enum(["as-listed","split-joint"]).optional(),
+  consolidation:z.enum(["policy_fund","raw"]).optional(),
   holdings:z.array(v3HoldingSchema).max(3000),
   policies:z.array(v3PolicySchema).max(1000)
 });

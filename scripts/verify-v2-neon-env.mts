@@ -24,14 +24,17 @@ async function main() {
     (SELECT count(*)::int FROM public.imports) AS imports,
     (SELECT count(*)::int FROM public.fund_price_points) AS price_points,
     to_regclass('public.v2_investment_cases') IS NOT NULL AS investment_cases,
-    to_regclass('public.v3_portfolio_imports') IS NOT NULL AS v3_portfolios
+    to_regclass('public.v3_portfolio_imports') IS NOT NULL AS v3_portfolios,
+    to_regclass('public.v3_fund_profiles') IS NOT NULL AS v3_fund_profiles,
+    to_regclass('public.v3_report_snapshots') IS NOT NULL AS v3_saved_reports
   `;
   validationStage = "schema-and-copied-records";
   const result = rows[0];
-  if (Number(result?.tables) < 29 ||
+  if (Number(result?.tables) < 31 ||
       Number(result?.imports) < 108 ||
       Number(result?.price_points) < 6314 ||
-      !result?.investment_cases || !result?.v3_portfolios) {
+      !result?.investment_cases || !result?.v3_portfolios ||
+      !result?.v3_fund_profiles || !result?.v3_saved_reports) {
     throw new Error("[V2 Neon cutover] Destination schema/data verification failed.");
   }
   console.log("[V2 Neon cutover] Independent project verified: V2/V3 tables, imported files and fund prices present.");

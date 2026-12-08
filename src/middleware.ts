@@ -30,7 +30,7 @@ export function middleware(request:NextRequest){
     return NextResponse.next();
   // V3 only: authenticated workbook parsing, new-Neon portfolio saves and A4 PDF.
   // Routes independently enforce admin authentication and origin checks.
-  if(["/api/v3/workbooks","/api/v3/portfolios","/api/v3/report/pdf"].includes(pathname)
+  if(["/api/v3/workbooks","/api/v3/portfolios","/api/v3/report/pdf","/api/v3/funds","/api/v3/reports"].includes(pathname)
      &&request.method==="POST")return NextResponse.next();
   return NextResponse.json({
     error:"Omega V2 is a read-only development preview. Data-changing actions "+

@@ -10,6 +10,7 @@ import {
 import OmegaLogo from "@/components/omega-logo";
 import SecureFundUploads from "@/components/secure-fund-uploads";
 import V3PerformanceWorkspace from "@/components/v3-performance-workspace";
+import V3FundLibraryControls from "@/components/v3-fund-library-controls";
 import ProposalPdfViewer from "@/components/proposal-pdf-viewer";
 import FundPriceHistoryChart from "@/components/fund-price-history-chart";
 import { APPROVED_FUND_GROUPS, type ApprovedFund } from "@/lib/approved-funds";
@@ -233,6 +234,7 @@ export default function Workspace() {
             <p>{funds.length} Omega-selected funds. The corrected workbook controls fund display names and percentage returns; new PDFs are linked as supporting evidence.</p></div>
             <button className="btn primary" onClick={() => go("imports")}><UploadCloud size={16}/> View source documents</button>
           </div>
+          <V3FundLibraryControls/>
           <div className="panel">
             <div className="filter-row">
               <label className="search-field"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search approved funds…"/></label>
