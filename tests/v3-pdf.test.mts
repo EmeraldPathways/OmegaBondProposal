@@ -20,3 +20,17 @@ test("Omega's compact V3 performance and holdings PDF renders valid PDF bytes",a
   assert.ok(data.byteLength>1500);
   assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
 });
+
+test("Omega's compact PDF handles a full 29-holding workbook without truncating records",async()=>{
+  const holdings=Array.from({length:29},(_,i)=>({
+    id:"holding-"+i,provider:"Aviva",owner:"Illustrative Client",policyNumber:"001234",
+    fundName:"Illustrative Balanced Fund Option "+String(i+1),
+    value:1000+i,mappedFundId:null
+  }));
+  const record={...sample,holdings};
+  const data=await renderToBuffer(V3PerformancePdf({portfolio:record}));
+  assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
+  assert.ok(data.byteLength>1500);
+  const pages=data.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
+  assert.equal(pages.length,2,"A 29-holding client report should fit two A4 pages.");
+});

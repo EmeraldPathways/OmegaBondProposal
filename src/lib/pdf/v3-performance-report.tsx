@@ -16,7 +16,7 @@ const style=StyleSheet.create({
   metricLabel:{fontSize:6.7,color:C.muted,marginBottom:7},
   metricValue:{fontSize:10,fontFamily:"Helvetica-Bold",color:C.wine},
   head:{flexDirection:"row",backgroundColor:"#F3F2EE",borderBottomColor:C.border,borderBottomWidth:.6,paddingHorizontal:4,paddingVertical:5},
-  row:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.4,paddingHorizontal:4,paddingVertical:4,minHeight:21},
+  row:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.4,paddingHorizontal:4,paddingVertical:2,minHeight:15},
   th:{fontSize:6.25,fontFamily:"Helvetica-Bold",color:C.muted},
   td:{fontSize:6.45,color:C.ink,lineHeight:1.24},
   note:{fontSize:7.1,color:C.muted,lineHeight:1.45,marginTop:9},
