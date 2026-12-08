@@ -59,3 +59,19 @@ test("Saved PDFs are immutable Neon snapshots with admin-only retrieval",()=>{
  assert.match(read,/encode\(pdf_bytes,'base64'\)/);
  assert.match(read,/await auth\(\)/);
 });
+
+test("The V3 fund editor stylesheet is imported globally and its modal layout selectors exist",()=>{
+ const layout=source("src/app/layout.tsx");
+ const css=source("src/app/v3-fund-editor.css");
+ const editor=source("src/components/v3-fund-editor.tsx");
+ assert.match(layout,/import ["']\.\/v3-fund-editor\.css["']/);
+ for(const selector of [
+  ".omega-fund-overlay",".omega-fund-modal",".omega-fund-modal-head",".omega-fund-head-fields",
+  ".omega-fund-basis-fields",".omega-fund-grid-5",".omega-fund-grid-6",".omega-fund-grid-4",
+  ".omega-fund-section-title",".omega-fund-modal-bottom"
+ ])assert.ok(css.includes(selector),selector+" must be styled");
+ assert.match(editor,/createPortal/);
+ assert.match(editor,/document\.body/);
+ assert.match(css,/position:fixed;inset:0/);
+ assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+});
