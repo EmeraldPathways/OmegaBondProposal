@@ -5,6 +5,7 @@ import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,Upl
 
 import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
 import V3FundEditor from "@/components/v3-fund-editor";
+import {assignHoldingFund,holdingMappingStatus} from "@/lib/v3-fund-mapping";
 import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
 
 const today=()=>{
@@ -60,7 +61,9 @@ export default function V3PerformanceWorkspace(){
   },[]);
   // New fund profiles do not silently modify a previously saved client snapshot.
   // Match holdings explicitly or through a new workbook import, then Save Portfolio.
-  const mappedCount=portfolio.holdings.filter(h=>Boolean(h.mappedFundId)).length;
+  const mappedCount=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)!=="unmapped").length;
+  const profiledCount=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="ready").length;
+  const pendingProfiles=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled").length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
   const canPdf=portfolio.clientName.trim().length>0&&portfolio.holdings.length>0&&portfolio.policies.length>0&&Boolean(portfolio.valuationDate);
   const displayHoldings=onlyUnmapped?portfolio.holdings.filter(h=>!h.mappedFundId):portfolio.holdings;
@@ -138,7 +141,19 @@ export default function V3PerformanceWorkspace(){
     finally{setUploading(false);}
   }
   function mapFund(id:string,fundId:string){
-    edit({holdings:portfolio.holdings.map(h=>h.id===id?{...h,mappedFundId:fundId||null}:h)});
+    const holding=portfolio.holdings.find(h=>h.id===id);
+    if(!holding)return;
+    try{
+      const changed=assignHoldingFund(portfolio.holdings,id,fundId||null,approvedFunds);
+      setPortfolio(previous=>({...previous,holdings:changed}));
+      setDirty(true);
+      const selected=approvedFunds.find(f=>f.id===fundId);
+      setStatus(!selected
+        ?holding.fundName+" is now unmapped. Save portfolio to retain this change."
+        :selected.profile
+          ?holding.fundName+" is now linked to "+selected.name+" with a completed allocation profile. Save portfolio to retain this mapping."
+          :holding.fundName+" is linked to "+selected.name+". Its fund allocation profile is missing. Click Complete profile for the look-through PDF, then Save portfolio.");
+    }catch(error){setStatus(error instanceof Error?error.message:"Unable to match the selected fund.");}
   }
   function editPolicy(id:string,changes:Partial<V3Policy>){
     edit({policies:portfolio.policies.map(p=>p.id===id?{...p,...changes}:p)});
@@ -268,11 +283,19 @@ export default function V3PerformanceWorkspace(){
       </div><div className="omega-v3-mapping-tools">
         <span className={mappedCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {mappedCount} / {portfolio.holdings.length} mapped</span>
+        <span className={profiledCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
+          {profiledCount} / {portfolio.holdings.length} allocation profiles ready</span>
         <label className="omega-v3-checkbox"><input type="checkbox" checked={onlyUnmapped} onChange={e=>setOnlyUnmapped(e.target.checked)}/> Show unmapped only</label>
         <button className="btn quiet" type="button" onClick={()=>{setFundEditorSelected(null);setFundEditorOpen(true);}}>
           <Plus size={15}/> Add fund
         </button>
       </div></div>
+      {pendingProfiles>0&&<p className="omega-v3-mapping-notice" role="status">
+        <CheckCircle2 size={16}/> <span><strong>{pendingProfiles} mapped holding(s) still need allocation profiles.</strong>
+        Choosing a fund saves the link in the form immediately, but the look-through figures require its asset,
+        regional and GICS percentages. Click <strong>Complete profile</strong> beside a mapped fund,
+        then <strong>Save portfolio</strong> to retain the mapping for this client.</span>
+      </p>}
       <div className="table-scroll"><table className="data-table omega-v3-table">
         <thead><tr><th>Schedule fund</th><th>Provider</th><th>Policy</th><th>Owner</th><th>Holding value</th><th>Omega fund library</th><th>Status</th></tr></thead>
         <tbody>{displayHoldings.map(h=><tr key={h.id}>
@@ -283,15 +306,22 @@ export default function V3PerformanceWorkspace(){
             <option value="">Unmapped — choose approved fund</option>
             {approvedByProvider(h.provider,approvedFunds).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
           </select></td>
-          <td>{h.mappedFundId?<span className={approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?"omega-v3-good":"omega-v3-warn"}>
-              {approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?<CheckCircle2 size={13}/>:<AlertTriangle size={13}/>}
-              {approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?"Profile ready":"Add profile"}
-            </span>:<span className="omega-v3-warn"><AlertTriangle size={13}/> Review</span>}
-            {h.mappedFundId&&<button className="omega-v3-mini-edit" type="button"
-              onClick={()=>{setFundEditorSelected(h.mappedFundId);setFundEditorOpen(true);}}>Edit</button>}
+          <td>
+            {holdingMappingStatus(h,approvedFunds)==="ready"
+              ?<span className="omega-v3-good"><CheckCircle2 size={13}/> Matched · Profile ready</span>
+              :holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled"
+                ?<span className="omega-v3-warn"><CheckCircle2 size={13}/> Matched · Profile missing</span>
+                :holdingMappingStatus(h,approvedFunds)==="missing-from-library"
+                  ?<span className="omega-v3-warn"><AlertTriangle size={13}/> Fund no longer available</span>
+                  :<span className="omega-v3-warn"><AlertTriangle size={13}/> Not matched</span>}
+            {h.mappedFundId&&approvedFunds.some(f=>f.id===h.mappedFundId)&&<button
+              className="omega-v3-mini-edit" type="button"
+              onClick={()=>{setFundEditorSelected(h.mappedFundId);setFundEditorOpen(true);}}>
+              {holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled"?"Complete profile":"Edit profile"}
+            </button>}
           </td>
         </tr>)}
-        {!displayHoldings.length&&<tr><td colSpan={7}>All holdings are mapped.</td></tr>}
+        {!displayHoldings.length&&<tr><td colSpan={7}>All holdings are matched. Some funds may still need allocation profiles.</td></tr>}
         </tbody></table></div>
     </section>}
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
