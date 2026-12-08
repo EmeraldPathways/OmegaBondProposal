@@ -100,6 +100,18 @@ export default function V3PerformanceWorkspace(){
       setReports(json.reports as SavedReport[]);
     }catch(e){setReports([]);setStatus(e instanceof Error?e.message:"Could not load saved PDFs.");}
   }
+  function openFundEditor(id:string|null){
+    if(id&&!approvedFunds.some(f=>f.id===id)){
+      setStatus("The matched fund is no longer available. Reload the page and select it again.");
+      return;
+    }
+    const selected=id?approvedFunds.find(f=>f.id===id):null;
+    setFundEditorSelected(id);
+    setFundEditorOpen(true);
+    setStatus(selected
+      ?"Opening the allocation profile editor for "+selected.name+"."
+      :"Opening the new fund editor.");
+  }
   function onFundSaved(fund:FundEntry){
     setApprovedFunds(list=>[...list.filter(f=>f.id!==fund.id),fund].sort((a,b)=>(a.provider+a.name).localeCompare(b.provider+b.name)));
     setFundEditorOpen(false);
@@ -222,7 +234,7 @@ export default function V3PerformanceWorkspace(){
         </select>
       </label>
       <button className="btn quiet" type="button" onClick={newPortfolio}><Plus size={16}/> New client</button>
-      <button className="btn quiet" type="button" onClick={()=>{setFundEditorSelected(null);setFundEditorOpen(true);}}>
+      <button className="btn quiet" type="button" onClick={()=>openFundEditor(null)}>
         <Settings2 size={16}/> Add / Edit Fund
       </button>
       <button className="btn primary" type="button" onClick={save} disabled={!canPdf||saving}><Save size={16}/>{saving?"Saving…":"Save portfolio"}</button>
@@ -316,7 +328,7 @@ export default function V3PerformanceWorkspace(){
                   :<span className="omega-v3-warn"><AlertTriangle size={13}/> Not matched</span>}
             {h.mappedFundId&&approvedFunds.some(f=>f.id===h.mappedFundId)&&<button
               className="omega-v3-mini-edit" type="button"
-              onClick={()=>{setFundEditorSelected(h.mappedFundId);setFundEditorOpen(true);}}>
+              onClick={(event)=>{event.stopPropagation();openFundEditor(h.mappedFundId);}}>
               {holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled"?"Complete profile":"Edit profile"}
             </button>}
           </td>
@@ -434,7 +446,7 @@ export default function V3PerformanceWorkspace(){
           </div>)}</div>}
       </div>
     </section>
-    {fundEditorOpen&&<V3FundEditor funds={approvedFunds} selectedId={fundEditorSelected}
+    {fundEditorOpen&&<V3FundEditor key={fundEditorSelected??"new"} funds={approvedFunds} selectedId={fundEditorSelected}
       onClose={()=>setFundEditorOpen(false)} onSaved={onFundSaved}/>}
   </section>;
 }

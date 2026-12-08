@@ -1,6 +1,7 @@
 "use client";
 
-import React,{useEffect,useMemo,useState} from "react";
+import React,{useEffect,useMemo,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 import {ASSET,REGION,GICS,LABELS,emptyFundProfile,parseFundPaste,
   normalizeProfile,sumProfile,profileWarnings,type FundEntry,type FundProfile} from "@/lib/v3-fund-profiles";
 
@@ -14,12 +15,21 @@ const allKeys=[...ASSET,...REGION,...GICS];
 const risks=["Very Low","Low","Low–Med","Medium","Med–High","High","Very High"];
 export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
   const [picked,setPicked]=useState(selectedId??"");
+  const [portalReady,setPortalReady]=useState(false);
+  const firstInput=useRef<HTMLInputElement|null>(null);
   const [form,setForm]=useState<FundProfile>(()=>emptyFundProfile());
   const [quick,setQuick]=useState("");
   const [top10Draft,setTop10Draft]=useState("");
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const existing=useMemo(()=>funds.find(f=>f.id===picked),[funds,picked]);
+  useEffect(()=>{setPortalReady(true);},[]);
+  useEffect(()=>{
+    // Show an unmistakable editor even when the fund was deleted from the library.
+    if(selectedId && !funds.some(f=>f.id===selectedId)){
+      setMessage("The selected fund is no longer available. Close this editor, refresh Fund Library and choose another.");
+    }
+  },[selectedId,funds]);
   useEffect(()=>{
     const f=funds.find(item=>item.id===picked);
     setForm(f?.profile
@@ -27,6 +37,18 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
       :{...emptyFundProfile(),...(f?{id:f.id,Provider:f.provider,Fund_Name:f.name}:{})});
     setMessage("");setQuick("");setTop10Draft(f?.profile?.Top10.join(", ")??"");
   },[picked,funds]);
+  useEffect(()=>{
+    if(!portalReady)return;
+    const previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    firstInput.current?.focus();
+    return()=>previousFocus?.focus();
+  },[portalReady]);
+  useEffect(()=>{
+    if(!portalReady)return;
+    const originalOverflow=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    return()=>{document.body.style.overflow=originalOverflow;};
+  },[portalReady]);
   useEffect(()=>{
     function onKey(e:KeyboardEvent){if(e.key==="Escape")onClose();}
     window.addEventListener("keydown",onKey);
@@ -65,10 +87,11 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
     finally{setBusy(false);}
   }
   const percentages=allKeys.map((key,i)=>({key,label:LABELS[i]}));
-  return <div className="omega-fund-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
-    <div className="omega-fund-modal" role="dialog" aria-modal="true" aria-label="Add or edit Omega fund">
+  if(!portalReady)return null;
+  return createPortal(<div className="omega-fund-overlay" data-v3-fund-editor-overlay="true" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="omega-fund-modal" role="dialog" aria-modal="true" aria-label="Add or edit Omega fund" tabIndex={-1}>
       <div className="omega-fund-modal-head">
-        <h2>{existing?"Editing: "+existing.name:"Add New Fund to Library"}</h2>
+        <h2 id="omega-v3-fund-editor-heading">{existing?"Complete Fund Profile: "+existing.name:"Add New Fund to Library"}</h2>
         <div className="omega-fund-modal-head-actions">
           <select aria-label="Choose fund to edit" className="omega-fund-existing" value={picked} onChange={e=>setPicked(e.target.value)}>
             <option value="">-- Create Brand New Fund --</option>
@@ -87,7 +110,7 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
       </div>
       <div className="omega-fund-modal-section">
         <div className="omega-fund-fields omega-fund-head-fields">
-          <label><span>Provider</span><input placeholder="e.g. Irish Life" value={form.Provider} onChange={e=>update("Provider",e.target.value)}/></label>
+          <label><span>Provider</span><input ref={firstInput} placeholder="e.g. Irish Life" value={form.Provider} onChange={e=>update("Provider",e.target.value)}/></label>
           <label><span>Fund Name (Clean Name)</span><input placeholder="e.g. MAPS 4" value={form.Fund_Name} onChange={e=>update("Fund_Name",e.target.value)}/></label>
           <label><span>Factsheet Date</span><input placeholder="31/10/2026" value={form.Factsheet_Date} onChange={e=>update("Factsheet_Date",e.target.value)}/></label>
           <label><span>Risk Rating (1–7)</span><select value={form.Risk_Rating} onChange={e=>update("Risk_Rating",Number(e.target.value))}>
@@ -134,5 +157,5 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
         <button type="button" className="btn primary" disabled={busy} onClick={save}>{busy?"Saving…":"Save Fund to Library"}</button>
       </div>
     </div>
-  </div>;
+  </div>,document.body);
 }
