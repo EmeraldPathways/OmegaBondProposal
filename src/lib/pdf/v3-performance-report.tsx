@@ -66,10 +66,10 @@ function Section({n,title}:{n:string;title:string}){return <>
  <Text style={s.sectionKicker}>SECTION {n}</Text><Text style={s.sectionTitle}>{title}</Text>
 </>;}
 type OmegaTableRow={cells:(string|number)[];bold?:boolean;barPct?:number;barColor?:string};
-function Table({headers,widths,rows,barColumn,positiveColumns=[]}:{headers:string[];widths:string[];rows:OmegaTableRow[];barColumn?:number;positiveColumns?:number[]}){
+function Table({headers,widths,rows,barColumn,positiveColumns=[],dense=false}:{headers:string[];widths:string[];rows:OmegaTableRow[];barColumn?:number;positiveColumns?:number[];dense?:boolean}){
  return <View>
   <View style={s.head} wrap={false}>{headers.map((h,i)=><Text key={i} style={[s.tableHeadText,{width:widths[i],textAlign:i===headers.length-1?"right":"left"}]}>{h}</Text>)}</View>
-  {rows.map((r,j)=><View key={j} wrap={false} style={[s.row,j%2?s.lightRow:{},r.bold?s.subtotal:{}]}>
+  {rows.map((r,j)=><View key={j} wrap={false} style={[s.row,j%2?s.lightRow:{},r.bold?s.subtotal:{},dense?{minHeight:11,paddingVertical:.7}:{}]}>
    {r.cells.map((c,i)=>i===barColumn&&r.barPct!==undefined
      ?<View key={i} style={{width:widths[i],paddingHorizontal:6,justifyContent:"center"}}>
        <View style={s.barOuter}><View style={[s.barInner,{width:Math.max(0,Math.min(100,r.barPct))+"%",backgroundColor:r.barColor??C.wine}]}/></View>
@@ -184,7 +184,7 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
   </View>
   <Section n="05" title="Consolidated Holdings by Provider & Policy"/>
   <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ %","EQUITY (€)","TOTAL (€)"]}
-    widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows}/>
+    widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows} dense/>
   <Text style={s.note}>Look-through percentages are calculated from the latest adviser-entered fund profiles and uploaded holdings values. Weighted risk is based on the mapped funds' risk ratings; it does not model diversification. Provider classifications and estimates should be reviewed before client use.</Text>
   <Footer/>
  </Page>;
