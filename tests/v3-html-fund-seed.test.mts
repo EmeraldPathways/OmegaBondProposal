@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {htmlSeedEntries} from "../src/lib/v3-html-fund-seed";
 import {proposeFundMatch,autoMatchUnmapped,holdingMappingStatus} from "../src/lib/v3-fund-mapping";
 import type {FundEntry} from "../src/lib/v3-fund-profiles";
+import {computeLookThrough} from "../src/lib/v3-fund-profiles";
+import type {V3Portfolio} from "../src/lib/v3-portfolio";
 import type {V3Holding} from "../src/lib/v3-portfolio";
 
 const profiles=htmlSeedEntries();
@@ -63,4 +65,29 @@ test("Client-entered Stocktrade remains identifiable, and the fixed-term suffix 
 test("V3 marks the imported Stocktrade profile as client input requiring verification",()=>{
  const source=readFileSync(new URL("../src/components/v3-performance-workspace.tsx",import.meta.url),"utf8");
  assert.match(source,/Matched · Client-input profile: verify/);
+});
+
+test("The 29 imported HTML profiles reconcile asset, region and sector exposure on illustrative holdings",()=>{
+ const holdings:V3Portfolio["holdings"]=examples.map(([provider,fundName],i)=>({
+   id:"row-"+i,provider,fundName,policyNumber:"example",
+   owner:"Illustrative Client",value:1000,mappedFundId:null
+ }));
+ const mapped=autoMatchUnmapped(holdings,funds);
+ assert.equal(mapped.applied,29);
+ const portfolio:V3Portfolio={
+   clientName:"Illustrative Client",valuationDate:"2026-12-08",
+   sourceFilename:"synthetic.xlsx",reportMode:"dossier",
+   ownershipMode:"as-listed",consolidation:"policy_fund",
+   holdings:mapped.holdings,policies:[]
+ };
+ const look=computeLookThrough(portfolio,funds);
+ const assetTotal=look.equity+look.bonds+look.property+look.alts+look.cash;
+ const regionTotal=look.regions.reduce((a,x)=>a+x.value,0);
+ const sectorTotal=look.sectors.reduce((a,x)=>a+x.value,0);
+ assert.equal(look.total,29000);
+ assert.ok(Math.abs(assetTotal-look.total)<.01,"asset allocation must sum to the entire portfolio");
+ assert.ok(Math.abs(regionTotal-look.equity)<.01,"regions must sum to the equity sleeve");
+ assert.ok(Math.abs(sectorTotal-look.equity)<.01,"GICS sectors must sum to the equity sleeve");
+ assert.equal(look.rated,29000);
+ assert.ok(look.weightedRisk!==null&&look.weightedRisk>=1&&look.weightedRisk<=7);
 });
