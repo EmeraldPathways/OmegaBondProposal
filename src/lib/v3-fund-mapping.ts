@@ -19,6 +19,14 @@ function trimShareCode(name:string){
 }
 function canonical(name:string,provider:string){
   let x=trimShareCode(name);
+  // One explicit Aviva fixed-term suffix from the uploaded HTML's matching table.
+  // Never strip .D for unrelated products or currencies.
+  if(normalizedProvider(provider)==="aviva"&&/^aviva\s+5\s+year\s*&\s*6\s+month\s+fixed\.d$/i.test(x))
+    x=x.replace(/\.d$/i,"");
+  // The original HTML includes a client-entered, health-care-specific Stocktrade
+  // profile. The profile remains visibly labelled Client-Input for adviser review.
+  if(normalizedProvider(provider)==="standard life"&&/^stocktrade\s*\(client health care\)$/i.test(x))
+    x="Stocktrade";
   // Strip only the matching provider's prefix (not a different provider's name).
   const p=normalizedProvider(provider);
   const words=normal(x);

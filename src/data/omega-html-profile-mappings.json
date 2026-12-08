@@ -1,0 +1,205 @@
+[
+  {
+    "source_provider": "Zurich",
+    "source_name": "Prisma 3",
+    "fund_id": "html-omega-zurich-prisma-3",
+    "library_name": "Prisma 3",
+    "is_custom": true
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Prisma 4",
+    "fund_id": "html-omega-zurich-prisma-4",
+    "library_name": "Prisma 4",
+    "is_custom": true
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Active Asset Allocation",
+    "fund_id": "zurich-233ca883b1df179e",
+    "library_name": "Zurich Active Asset Allocation",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Cautiously Managed",
+    "fund_id": "zurich-b5453d9e2444d411",
+    "library_name": "Zurich Cautiously Managed",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Performance Pension & Invest.",
+    "fund_id": "html-omega-zurich-performance-pension-invest-",
+    "library_name": "Performance Pension & Invest.",
+    "is_custom": true
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Dividend Growth",
+    "fund_id": "zurich-2d63ba25c8f13c3e",
+    "library_name": "Zurich Dividend Growth",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Indexed TopTech 100 Fund",
+    "fund_id": "zurich-c5abd0522abf576b",
+    "library_name": "Zurich Indexed Top Tech 100",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Dynamic Fund",
+    "fund_id": "zurich-b71db2fa01be378c",
+    "library_name": "Zurich Dynamic",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Balanced Fund",
+    "fund_id": "zurich-bf10f74e074f3723",
+    "library_name": "Zurich Balanced",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Zurich",
+    "source_name": "Gold Fund",
+    "fund_id": "zurich-f72fca450f5b1529",
+    "library_name": "Zurich Gold",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "PruFund Cautious",
+    "fund_id": "new-ireland-b187fc0a88dae113",
+    "library_name": "New Ireland Pru Cautious",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "BNYM Absolute Return Bond",
+    "fund_id": "new-ireland-1d13ea527a9f85b2",
+    "library_name": "New Ireland BNYM Absolute Ret Bond",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "Goodbody Dividend Income 3",
+    "fund_id": "new-ireland-273a9f0bdbb41848",
+    "library_name": "New Ireland Goodbody Dividend Income 3",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "Goodbody Dividend Income 4",
+    "fund_id": "new-ireland-6d3f4f998930552d",
+    "library_name": "New Ireland Goodbody Dividend Income 4",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "Goodbody Global Leaders",
+    "fund_id": "new-ireland-bd379ed17b5425a5",
+    "library_name": "New Ireland Goodbody Global Leaders",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "Goodbody Smaller Companies",
+    "fund_id": "new-ireland-f8aa5d1b41bf936d",
+    "library_name": "New Ireland Goodbody Small Companies",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "High Yield Equity Fund",
+    "fund_id": "new-ireland-7b0691b727097139",
+    "library_name": "New Ireland High Yield Equity",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "iFunds 4 Alpha",
+    "fund_id": "html-omega-new-ireland-ifunds-4-alpha",
+    "library_name": "iFunds 4 Alpha",
+    "is_custom": true
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "Water Fund",
+    "fund_id": "new-ireland-f95713fd7a21197a",
+    "library_name": "New Ireland Water",
+    "is_custom": false
+  },
+  {
+    "source_provider": "New Ireland",
+    "source_name": "Alternative Energy Fund",
+    "fund_id": "new-ireland-7ea43fef4998544c",
+    "library_name": "New Ireland Alternative Energy Fund",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Aviva",
+    "source_name": "Concept K",
+    "fund_id": "aviva-6919fbe277d63bfc",
+    "library_name": "Aviva Concept K Series 1",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Aviva",
+    "source_name": "Cantor Fitz MAF 50 Series 1",
+    "fund_id": "aviva-204f484ddbad034e",
+    "library_name": "Aviva Cantor Fitzgerald Multi Asset 50",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Aviva",
+    "source_name": "Cantor Fitz MAF 70 Series 1",
+    "fund_id": "aviva-2824cc841be19c5f",
+    "library_name": "Aviva Cantor Fitzgerald Multi Asset 70",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Aviva",
+    "source_name": "Aviva 5 Year & 6 Month Fixed",
+    "fund_id": "html-omega-aviva-aviva-5-year-6-month-fixed",
+    "library_name": "Aviva 5 Year & 6 Month Fixed",
+    "is_custom": true
+  },
+  {
+    "source_provider": "Standard Life",
+    "source_name": "SL Ireland MyFolio Market IV",
+    "fund_id": "standard-life-52899c58974510eb",
+    "library_name": "Standard Life Ireland MyFolio Market IV",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Standard Life",
+    "source_name": "SL Vanguard Global Stock Index",
+    "fund_id": "standard-life-524fc988e7c4fcf1",
+    "library_name": "Standard Life Vanguard Global Stock Index Fund",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Standard Life",
+    "source_name": "SL Vanguard US 500 Stock Index",
+    "fund_id": "standard-life-1a0c2d2bf87916f1",
+    "library_name": "Standard Life Vanguard US 500 Stock Index Fund",
+    "is_custom": false
+  },
+  {
+    "source_provider": "Standard Life",
+    "source_name": "Cash",
+    "fund_id": "html-omega-standard-life-cash",
+    "library_name": "Cash",
+    "is_custom": true
+  },
+  {
+    "source_provider": "Standard Life",
+    "source_name": "Stocktrade (Client Health Care)",
+    "fund_id": "html-omega-standard-life-stocktrade-client-health-care-",
+    "library_name": "Stocktrade (Client Health Care)",
+    "is_custom": true
+  }
+]
