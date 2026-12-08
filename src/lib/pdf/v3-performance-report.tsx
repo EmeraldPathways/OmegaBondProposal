@@ -84,7 +84,7 @@ function Table({headers,widths,rows,barColumn,positiveColumns=[],dense=false}:{h
   </View>)}
  </View>;
 }
-function Metric({label,value}:{label:string;value:string}){return <View style={s.metric}><Text style={s.metricLabel}>{label}</Text><Text style={s.metricValue}>{value}</Text></View>;}
+function Metric({label,value,positive=false}:{label:string;value:string;positive?:boolean}){return <View style={s.metric}><Text style={s.metricLabel}>{label}</Text><Text style={[s.metricValue,positive?{color:C.green}:{}]}>{value}</Text></View>;}
 function Bars({name,value,portion}:{name:string;value:string;portion:number}){return <View style={[s.row,{minHeight:16}]} wrap={false}>
  <Text style={[s.cell,{width:"30%"}]}>{name}</Text>
  <View style={{width:"25%",paddingRight:10}}><View style={s.barOuter}><View style={[s.barInner,{width:String(Math.max(0,Math.min(100,portion)))+"%"}]}/></View></View>
@@ -223,7 +223,7 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
     <Metric label="TOTAL WITHDRAWN" value={euros(x.withdrawn)}/>
     <Metric label="NET INVESTMENT" value={euros(x.net)}/>
     <Metric label="CURRENT BALANCE" value={euros(x.balance)}/>
-    <Metric label="NET GAIN / RETURN" value={signed(x.gain)+" ("+ret(x.returnPct)+")"}/>
+    <Metric label="NET GAIN / RETURN" value={signed(x.gain)+" ("+ret(x.returnPct)+")"} positive={x.gain>=0}/>
   </View>
   <Table headers={["PROVIDER","POLICY","POLICY TYPE","OWNER","START DATE","INVESTED","WITHDRAWN","NET INV.","BALANCE","GAIN","RETURN"]}
     widths={["10%","8%","12%","10%","10%","9%","9%","8%","9%","8%","7%"]} positiveColumns={[9,10]}
@@ -271,14 +271,18 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
    <Metric label="MAPPED RISK (1–7)" value={x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)}/>
   </View>
   <Section n="01" title="GICS Sector Exposure"/>
-  <Table headers={["GICS EQUITY SECTOR","EST. EURO VALUE","% OF PORTFOLIO","% OF EQUITY"]}
-   widths={["45%","18%","18%","19%"]}
-   rows={[
-    ...x.sectors.map(r=>({cells:[r.name,euros(r.value),decimal(r.pct),decimal(r.equityPct)]})),
-    {cells:["Total Equity Sleeve",euros(x.equity),pct(x.equity,x.total),"100.00%"],bold:true},
-    {cells:["Non-Equity Investments",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"]},
-    {cells:["Total Portfolio",euros(x.total),"100.00%","—"],bold:true}
-   ]}/>
+  <Table headers={["GICS SECTOR / ASSET SLEEVE","PORTFOLIO WEIGHT (0–100%)","EST. VALUE (€)","% OF PORTFOLIO","% OF EQUITY"]}
+    widths={["31%","26%","17%","13%","13%"]} barColumn={1}
+    rows={[
+      ...x.sectors.map(r=>({cells:[r.name,"",euros(r.value),decimal(r.pct),decimal(r.equityPct)],
+        barPct:r.pct,barColor:C.wine})),
+      {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
+        barPct:x.total?x.equity/x.total*100:0,bold:true,barColor:C.wine},
+      {cells:["Non-Equity Investments","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
+        barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
+      {cells:["Total Portfolio","",euros(x.total),"100.00%","100.00%"],
+        barPct:100,bold:true,barColor:C.wine}
+    ]}/>
   <Text style={s.note}>Sector percentages reflect the fund allocations saved in the Omega library, including labelled proxies and client-entered profiles. Sector exposure is not a forecast and should be checked against the fund factsheets.</Text>
   <Text style={s.note}>The next page consolidates holdings by provider and policy, including risk ratings and equity values.</Text>
   <Footer/>
