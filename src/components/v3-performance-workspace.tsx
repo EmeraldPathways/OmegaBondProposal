@@ -58,10 +58,8 @@ export default function V3PerformanceWorkspace(){
       .catch(e=>{if(active)setStatus(e instanceof Error?e.message:"Fund library is unavailable.");});
     return()=>{active=false;};
   },[]);
-  useEffect(()=>{
-    if(!approvedFunds.length)return;
-    setPortfolio(p=>({...p,holdings:p.holdings.map(h=>h.mappedFundId?h:{...h,mappedFundId:exactMatch(h,approvedFunds)})}));
-  },[approvedFunds]);
+  // New fund profiles do not silently modify a previously saved client snapshot.
+  // Match holdings explicitly or through a new workbook import, then Save Portfolio.
   const mappedCount=portfolio.holdings.filter(h=>Boolean(h.mappedFundId)).length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
   const canPdf=portfolio.clientName.trim().length>0&&portfolio.holdings.length>0&&portfolio.policies.length>0&&Boolean(portfolio.valuationDate);
@@ -102,7 +100,7 @@ export default function V3PerformanceWorkspace(){
   function onFundSaved(fund:FundEntry){
     setApprovedFunds(list=>[...list.filter(f=>f.id!==fund.id),fund].sort((a,b)=>(a.provider+a.name).localeCompare(b.provider+b.name)));
     setFundEditorOpen(false);
-    setStatus(fund.name+" saved to the Omega fund library.");
+    setStatus(fund.name+" saved to the Omega fund library. Map the fund to client holdings and save the portfolio to include it in reports.");
   }
   async function saveReport(){
     if(!portfolio.id||dirty){setStatus("Save the current client portfolio before saving its PDF report.");return;}
