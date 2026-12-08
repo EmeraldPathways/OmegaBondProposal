@@ -19,7 +19,9 @@ test("V3 input and PDF preview follow the prototype's three-card layout",()=>{
   assert.match(html,/Holdings workbook/);
   assert.match(html,/Performance &amp; withdrawals/);
   assert.match(source("src/components/v3-performance-workspace.tsx"),/Fund matching &amp; verification/);
-  assert.match(html,/Portfolio performance/);
+  assert.doesNotMatch(html,/Portfolio performance/);
+  assert.doesNotMatch(html,/Where your money is invested/);
+  assert.doesNotMatch(html,/Adjust policy figures/);
   assert.match(html,/Omega A4 report preview/);
   assert.match(html,/Generate preview/);
   assert.doesNotMatch(html,/<iframe/);
@@ -85,5 +87,25 @@ test("Matching queue hides every mapped holding, without removing its data from 
  assert.doesNotMatch(ui,/onlyUnmapped/);
  assert.match(mapping,/status==="unmapped"\|\|status==="missing-from-library"/);
  assert.match(ui,/portfolioAnalysis\(portfolio\)/);
- assert.match(ui,/computeLookThrough\(portfolio,approvedFunds\)/);
+ assert.match(source("src/lib/pdf/v3-performance-report.tsx"),/computeLookThrough\(portfolio,funds\)/);
+});
+
+test("The Performance tab does not render dashboard sections 04 or 05, but manual editing and all PDF modes remain",()=>{
+ const ui=source("src/components/v3-performance-workspace.tsx");
+ const html=renderToStaticMarkup(React.createElement(V3PerformanceWorkspace));
+ assert.doesNotMatch(ui,/04 · PORTFOLIO LOOK-THROUGH/);
+ assert.doesNotMatch(ui,/05 · ACTUAL PERFORMANCE/);
+ assert.doesNotMatch(html,/04 · PORTFOLIO LOOK-THROUGH/);
+ assert.doesNotMatch(html,/05 · ACTUAL PERFORMANCE/);
+ assert.match(ui,/showPolicyEditor&&portfolio\.policies\.length>0/);
+ assert.match(ui,/Edit policy figures/);
+ assert.match(ui,/editPolicy\(p\.id,\{withdrawn:Number\(e\.target\.value\)\}\)/);
+ assert.match(ui,/editPolicy\(p\.id,\{invested:Number\(e\.target\.value\)\}\)/);
+ assert.match(ui,/editPolicy\(p\.id,\{currentValue:Number\(e\.target\.value\)\}\)/);
+ assert.match(ui,/id="v3-pdf-preview"/);
+ assert.match(ui,/Saved client reports/);
+ assert.match(ui,/V3_REPORT_FORMATS\.map/);
+ const pdf=source("src/lib/pdf/v3-performance-report.tsx");
+ assert.match(pdf,/performanceSummary\(portfolio\)/);
+ assert.match(pdf,/computeLookThrough\(portfolio,funds\)/);
 });

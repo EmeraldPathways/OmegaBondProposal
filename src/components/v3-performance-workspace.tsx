@@ -6,7 +6,7 @@ import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,Upl
 import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
 import V3FundEditor from "@/components/v3-fund-editor";
 import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch,requiresHoldingMatch} from "@/lib/v3-fund-mapping";
-import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
+import {type FundEntry,performanceSummary} from "@/lib/v3-fund-profiles";
 import {V3_REPORT_FORMATS,reportFilename,type V3ReportMode} from "@/lib/v3-report-formats";
 
 const today=()=>{
@@ -22,15 +22,13 @@ type FundOption=FundEntry;
 type SavedReport={id:string;reportType:string;filename:string;valuationDate:string;createdAt:string};
 const approvedByProvider=(provider:string,funds:FundOption[])=>
   funds.filter(f=>simple(f.provider)===simple(provider));
-function Metric({label,value,detail}:{label:string;value:string;detail?:string}){
-  return <div className="omega-v3-metric"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>;
-}
 export default function V3PerformanceWorkspace(){
   const [portfolio,setPortfolio]=useState<V3Portfolio>(empty);
   const [saved,setSaved]=useState<V3PortfolioSaved[]>([]);
   const [approvedFunds,setApprovedFunds]=useState<FundOption[]>([]);
   const [fundsLoaded,setFundsLoaded]=useState(false);
   const [showMatchReview,setShowMatchReview]=useState(false);
+  const [showPolicyEditor,setShowPolicyEditor]=useState(false);
   const [fundEditorOpen,setFundEditorOpen]=useState(false);
   const [fundEditorSelected,setFundEditorSelected]=useState<string|null>(null);
   const [reports,setReports]=useState<SavedReport[]>([]);
@@ -48,7 +46,6 @@ export default function V3PerformanceWorkspace(){
   const previewVersion=body+JSON.stringify(approvedFunds.filter(f=>f.profile));
   const review=useMemo(()=>portfolioAnalysis(portfolio),[portfolio]);
   const perf=useMemo(()=>performanceSummary(portfolio),[portfolio]);
-  const look=useMemo(()=>computeLookThrough(portfolio,approvedFunds),[portfolio,approvedFunds]);
   useEffect(()=>{
     let active=true;
     fetch("/api/v3/funds",{credentials:"same-origin",cache:"no-store"})
@@ -91,11 +88,11 @@ export default function V3PerformanceWorkspace(){
     };
   },[previewVersion]);
   function edit(changes:Partial<V3Portfolio>){setPortfolio(p=>({...p,...changes}));setDirty(true);setStatus("Unsaved changes");}
-  function newPortfolio(){setPortfolio(empty());setReports([]);setDirty(false);setShowMatchReview(false);setStatus("New unsaved portfolio");}
+  function newPortfolio(){setPortfolio(empty());setReports([]);setDirty(false);setShowMatchReview(false);setShowPolicyEditor(false);setStatus("New unsaved portfolio");}
   function openPortfolio(id:string){
     const row=saved.find(r=>r.id===id);
     if(!row)return;
-    setPortfolio(row);setDirty(false);setShowMatchReview(false);
+    setPortfolio(row);setDirty(false);setShowMatchReview(false);setShowPolicyEditor(false);
     setStatus("Loaded saved portfolio. "+(fundsLoaded?"Use Auto-match remaining to connect recognised fund names.":"Loading the fund library…"));
     void loadReports(row.id);
   }
@@ -163,6 +160,7 @@ export default function V3PerformanceWorkspace(){
       const policies=result.policies as V3Policy[];
       // A new workbook updates holdings and policies; preserve explicit matches on identical lines.
       edit({holdings,policies,sourceFilename:result.sourceFilename,importedAt:new Date().toISOString()});
+      setShowPolicyEditor(false);
       setStatus("Imported "+holdings.length+" holdings and "+policies.length+" policies. "+
         updated.applied+" recognised funds matched automatically; existing manual matches preserved. "+
         (result.warnings?.length?result.warnings.length+" source warnings require review.":"Review remaining suggestions and Save portfolio."));
@@ -303,14 +301,58 @@ export default function V3PerformanceWorkspace(){
       </section>
       <section className="panel padded omega-v3-card">
         <h2><small>02B</small> Performance &amp; withdrawals</h2>
-        <p className="omega-v3-hint">Withdrawal totals come from the Performance sheet. Review and amend figures in the policy table below.</p>
+        <p className="omega-v3-hint">Invested amounts, withdrawals and current valuations come from the Performance worksheet and are used in your PDF reports.</p>
         <div className="omega-v3-upload-stat"><UploadCloud size={22}/>
           <div><strong>{portfolio.policies.length} policies</strong>
             <small>{portfolio.policies.length?"Invested, withdrawn and current-value columns loaded":"Waiting for the Performance worksheet"}</small></div>
         </div>
-        <p className="omega-v3-hint">As in your original HTML, cumulative net-capital return = net gain ÷ net investment. This is not a time-weighted or annualised return.</p>
+        {portfolio.policies.length>0&&<div className="omega-v3-policy-toolbar">
+          <button type="button" className="btn quiet" onClick={()=>setShowPolicyEditor(open=>!open)}
+            aria-expanded={showPolicyEditor} aria-controls="v3-policy-figures">
+            {showPolicyEditor?"Close policy editor":"Edit policy figures"}
+          </button>
+          {differences&&<span className="omega-v3-policy-reconciliation"><AlertTriangle size={13}/> Reconciliation needs review</span>}
+        </div>}
+        <p className="omega-v3-hint">Cumulative return uses your original HTML net-capital method; it is not time-weighted or annualised.</p>
       </section>
     </div>
+    {showPolicyEditor&&portfolio.policies.length>0&&<section className="panel padded omega-v3-policy-editor" id="v3-policy-figures">
+      <div className="omega-v3-section-head"><div>
+        <h2>Adjust policy figures</h2>
+        <p className="muted">Correct invested amounts, withdrawals or current values if the workbook needs an adjustment. Save the portfolio to retain changes.</p>
+      </div><button type="button" className="btn quiet" onClick={()=>setShowPolicyEditor(false)}>Close</button></div>
+      {portfolio.policies.length>0?<div className="table-scroll"><table className="data-table omega-v3-table">
+        <thead><tr><th>Provider</th><th>Policy number</th><th>Type</th><th>Owner</th><th>Invested (€)</th><th>Withdrawn (€)</th><th>Net invested (€)</th><th>Current value (€)</th><th>Gain / loss</th><th>Return</th><th>Holdings difference</th></tr></thead>
+        <tbody>{review.policyRows.map(p=><tr key={p.id}>
+          <td><b>{p.provider}</b></td><td>{p.policyNumber||"Unconfirmed"}</td>
+          <td>{p.policyType}</td><td>{p.owner}</td>
+          <td><input aria-label={"Invested for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.invested} onChange={e=>editPolicy(p.id,{invested:Number(e.target.value)})}/></td>
+          <td><input aria-label={"Withdrawn for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.withdrawn} onChange={e=>editPolicy(p.id,{withdrawn:Number(e.target.value)})}/></td>
+          <td className="omega-v3-money">{euro(p.invested-p.withdrawn)}</td>
+          <td><input aria-label={"Current value for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.currentValue} onChange={e=>editPolicy(p.id,{currentValue:Number(e.target.value)})}/></td>
+          <td className="omega-v3-money">{euro(p.gain)}</td>
+          <td className="omega-v3-money">{p.invested-p.withdrawn>0
+            ?(((p.gain/(p.invested-p.withdrawn))*100)>=0?"+":"")+((p.gain/(p.invested-p.withdrawn))*100).toFixed(2)+"%"
+            :"Capital Recovered"}</td>
+          <td className="omega-v3-money">{p.difference===null?"No matching holdings":euro(p.difference)}</td>
+        </tr>)}</tbody>
+        <tfoot><tr><th colSpan={4}>TOTAL · {portfolio.policies.length} policies</th>
+          <th className="omega-v3-money">{euro(review.invested)}</th><th className="omega-v3-money">{euro(review.withdrawn)}</th>
+          <th className="omega-v3-money">{euro(perf.net)}</th><th className="omega-v3-money">{euro(review.portfolioValue)}</th>
+          <th className="omega-v3-money">{euro(review.gain)}</th>
+          <th className="omega-v3-money">{perf.returnPct===null?"Capital Recovered":(perf.returnPct>=0?"+":"")+perf.returnPct.toFixed(2)+"%"}</th><th></th>
+        </tr></tfoot>
+      </table></div>:<p className="omega-v3-empty">Upload a Holdings + Performance workbook to populate the condensed policy table.</p>}
+
+      {portfolio.holdings.length>0&&<div className={differences?"omega-v3-reconcile omega-v3-reconcile-warn":"omega-v3-reconcile"}>
+        {differences?<AlertTriangle size={18}/>:<CheckCircle2 size={18}/>}
+        <div><strong>{differences?"Reconciliation required":"Holdings and policy balances reconcile"}</strong>
+          <p>Holdings total {euro(review.holdingsTotal)} · Performance-sheet balance {euro(review.portfolioValue)}
+          · Difference {euro(review.difference)}. {review.conflicts.length} policy-level variances; {review.orphanHoldings.length} unmatched holding rows.</p>
+        </div></div>}
+
+      <p className="fineprint">Cumulative return = (current balance − [contributions − withdrawals]) ÷ (contributions − withdrawals). This is not a time-weighted or annualised return.</p>
+    </section>}
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
       <div className="omega-v3-section-head"><div>
         <span className="eyebrow">03 · FUND MATCHING</span><h2>Fund matching &amp; verification</h2>
@@ -384,85 +426,6 @@ export default function V3PerformanceWorkspace(){
         </tr>)}
         </tbody></table></div>:<div className="omega-v3-mapping-complete" role="status"><CheckCircle2 size={16}/> All {portfolio.holdings.length} holdings are matched. No further matching is required.</div>}
     </section>}
-    {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
-      <div className="omega-v3-section-head"><div>
-        <span className="eyebrow">04 · PORTFOLIO LOOK-THROUGH</span><h2>Where your money is invested</h2>
-        <p className="muted">Calculated from the saved fund profiles. Unprofiled holdings remain un-split.</p>
-      </div></div>
-      <div className="omega-v3-metrics">
-        <Metric label="Holdings total" value={euro(look.total)}/>
-        <Metric label="Company shares" value={euro(look.equity)} detail={look.total?(look.equity/look.total*100).toFixed(2)+"%":"0.00%"}/>
-        <Metric label="Bonds / fixed income" value={euro(look.bonds)}/>
-        <Metric label="Weighted fund risk" value={look.weightedRisk===null?"N/A":look.weightedRisk.toFixed(1)+" / 7"} detail={look.weightedRisk===null?"No risk data":riskLabel(look.weightedRisk)}/>
-        <Metric label="Factsheet coverage" value={look.total?(look.confirmed/look.total*100).toFixed(2)+"%":"0.00%"}
-          detail={euro(look.unsplit)+" un-split"}/>
-      </div>
-      <div className="omega-v3-look-grid">
-        <div><h3>Region &amp; asset type</h3><div className="table-scroll">
-          <table className="data-table omega-v3-table omega-v3-look-table"><thead><tr><th>Region</th><th>Value</th><th>Share</th></tr></thead>
-          <tbody>{look.regions.map(region=><tr key={region.name}><td>{region.name}</td>
-            <td className="omega-v3-money">{euro(region.value)}</td><td className="omega-v3-money">{look.total?(region.value/look.total*100).toFixed(2)+"%":"—"}</td></tr>)}</tbody></table>
-        </div></div>
-        <div><h3>GICS equity sectors</h3><div className="table-scroll">
-          <table className="data-table omega-v3-table omega-v3-look-table"><thead><tr><th>Sector</th><th>Value</th><th>% of equity</th></tr></thead>
-          <tbody>{look.sectors.map(sector=><tr key={sector.name}><td>{sector.name}</td>
-            <td className="omega-v3-money">{euro(sector.value)}</td><td className="omega-v3-money">{sector.equityPct.toFixed(2)+"%"}</td></tr>)}</tbody></table>
-        </div></div>
-      </div>
-      <h3 className="omega-v3-section-subtitle">Largest underlying companies</h3>
-      <div className="table-scroll"><table className="data-table omega-v3-table omega-v3-look-table">
-        <thead><tr><th>Company</th><th>Fund(s) holding it</th><th>Confirmed value</th></tr></thead>
-        <tbody>{look.companies.length?look.companies.map(company=><tr key={company.name}>
-          <td><b>{company.name}</b></td><td>{company.funds.join(", ")}</td>
-          <td className="omega-v3-money">{company.value>0?euro(company.value)+" + Top-10*":"Top-10 only*"}</td>
-        </tr>):<tr><td colSpan={3}>Add Top-10 companies to fund profiles to populate this table.</td></tr>}</tbody>
-      </table></div>
-      {look.warnings.length>0&&<p className="omega-v3-status" role="status">{look.warnings.join(" ")}</p>}
-      <p className="fineprint">* Exact euro exposures require published company weights. Fund lists without those weights identify holdings but do not establish exact company exposure.</p>
-    </section>}
-    <section className="panel padded omega-v3-section">
-      <div className="omega-v3-section-head"><div>
-        <span className="eyebrow">05 · ACTUAL PERFORMANCE</span>
-        <h2>Portfolio performance</h2><p className="muted">Withdrawals are incorporated here. Amounts are sourced from the workbook and any subsequent manual corrections.</p>
-      </div></div>
-      <div className="omega-v3-metrics">
-        <Metric label="Total invested" value={euro(review.invested)}/>
-        <Metric label="Total withdrawn" value={euro(review.withdrawn)}/>
-        <Metric label="Net invested" value={euro(review.netInvested)}/>
-        <Metric label="Current policy value" value={euro(review.portfolioValue)}/>
-        <Metric label="Net gain / return" value={euro(perf.gain)+" ("+(perf.returnPct===null?"Capital Recovered":(perf.returnPct>=0?"+":"")+perf.returnPct.toFixed(2)+"%")+")"}
-          detail="Simple net-capital cumulative return — original HTML method"/>
-      </div>
-      {portfolio.policies.length>0?<div className="table-scroll"><table className="data-table omega-v3-table">
-        <thead><tr><th>Provider</th><th>Policy number</th><th>Type</th><th>Owner</th><th>Invested (€)</th><th>Withdrawn (€)</th><th>Net invested (€)</th><th>Current value (€)</th><th>Gain / loss</th><th>Return</th><th>Holdings difference</th></tr></thead>
-        <tbody>{review.policyRows.map(p=><tr key={p.id}>
-          <td><b>{p.provider}</b></td><td>{p.policyNumber||"Unconfirmed"}</td>
-          <td>{p.policyType}</td><td>{p.owner}</td>
-          <td><input aria-label={"Invested for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.invested} onChange={e=>editPolicy(p.id,{invested:Number(e.target.value)})}/></td>
-          <td><input aria-label={"Withdrawn for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.withdrawn} onChange={e=>editPolicy(p.id,{withdrawn:Number(e.target.value)})}/></td>
-          <td className="omega-v3-money">{euro(p.invested-p.withdrawn)}</td>
-          <td><input aria-label={"Current value for "+p.policyNumber} className="form-input omega-v3-number" type="number" min="0" step="0.01" value={p.currentValue} onChange={e=>editPolicy(p.id,{currentValue:Number(e.target.value)})}/></td>
-          <td className="omega-v3-money">{euro(p.gain)}</td>
-          <td className="omega-v3-money">{p.invested-p.withdrawn>0
-            ?(((p.gain/(p.invested-p.withdrawn))*100)>=0?"+":"")+((p.gain/(p.invested-p.withdrawn))*100).toFixed(2)+"%"
-            :"Capital Recovered"}</td>
-          <td className="omega-v3-money">{p.difference===null?"No matching holdings":euro(p.difference)}</td>
-        </tr>)}</tbody>
-        <tfoot><tr><th colSpan={4}>TOTAL · {portfolio.policies.length} policies</th>
-          <th className="omega-v3-money">{euro(review.invested)}</th><th className="omega-v3-money">{euro(review.withdrawn)}</th>
-          <th className="omega-v3-money">{euro(perf.net)}</th><th className="omega-v3-money">{euro(review.portfolioValue)}</th>
-          <th className="omega-v3-money">{euro(review.gain)}</th>
-          <th className="omega-v3-money">{perf.returnPct===null?"Capital Recovered":(perf.returnPct>=0?"+":"")+perf.returnPct.toFixed(2)+"%"}</th><th></th>
-        </tr></tfoot>
-      </table></div>:<p className="omega-v3-empty">Upload a Holdings + Performance workbook to populate the condensed policy table.</p>}
-      {portfolio.holdings.length>0&&<div className={differences?"omega-v3-reconcile omega-v3-reconcile-warn":"omega-v3-reconcile"}>
-        {differences?<AlertTriangle size={18}/>:<CheckCircle2 size={18}/>}
-        <div><strong>{differences?"Reconciliation required":"Holdings and policy balances reconcile"}</strong>
-          <p>Holdings total {euro(review.holdingsTotal)} · Performance-sheet balance {euro(review.portfolioValue)}
-          · Difference {euro(review.difference)}. {review.conflicts.length} policy-level variances; {review.orphanHoldings.length} unmatched holding rows.</p>
-        </div></div>}
-      <p className="fineprint">Original HTML methodology: net invested = total contributions − withdrawals; net gain = current balance − net invested; cumulative return (%) = net gain ÷ net invested × 100. If net invested is zero or negative, the report displays “Capital Recovered”. This is a net-capital comparison, not a time-weighted or annualised return.</p>
-    </section>
     <section className="pdf-document-section omega-report-pdf omega-v3-preview" id="v3-pdf-preview">
       <div className="pdf-toolbar"><div className="pdf-toolbar-label"><FileText size={18}/><div>
         <strong>Omega A4 report preview</strong><span>Original Omega PDF branding, with the condensed tables from your HTML.</span>
