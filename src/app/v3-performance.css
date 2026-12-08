@@ -1,0 +1,54 @@
+/* V3 Performance — compact tables from Omega_App_Clean.html, original PDF design retained. */
+.omega-v3{display:flex;flex-direction:column;gap:17px;padding-bottom:48px;min-width:0}
+.omega-v3-heading{margin-bottom:0}
+.omega-v3-heading p{max-width:760px}
+.omega-v3-actions{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.omega-v3-actions .omega-v3-saved{min-width:230px;flex:1}
+.omega-v3-actions .btn{display:inline-flex;align-items:center;gap:7px;min-height:39px}
+.omega-v3-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;color:#72766f;font-weight:600}
+.omega-v3-field .form-input{width:100%;margin:0;box-sizing:border-box;font-size:13px;font-weight:400}
+.omega-v3-status{margin:0;padding:11px 15px;border-left:3px solid #988b54;background:#f7f6f2;color:#31342f;font-size:12px;line-height:1.55}
+.omega-v3-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:stretch}
+.omega-v3 .omega-v3-card{display:flex;flex-direction:column;gap:14px;padding:20px;min-width:0}
+.omega-v3-card h2{color:#671e27;font-size:16px;line-height:1.35;margin:0}
+.omega-v3-card h2 small{font-size:10px;color:#988b54;margin-right:8px;letter-spacing:.04em}
+.omega-v3-card .omega-v3-hint{margin:0;font-size:12px;color:#72766f;line-height:1.65}
+.omega-v3-file{min-height:40px;padding:8px!important;cursor:pointer}
+.omega-v3-upload-stat{display:flex;align-items:center;gap:13px;margin-top:auto;padding:14px;background:#f7f6f2;border:1px solid #e4e3de;border-radius:7px;color:#671e27;min-width:0}
+.omega-v3-upload-stat div{display:flex;flex-direction:column;min-width:0;gap:4px}
+.omega-v3-upload-stat strong{font-size:15px;line-height:1.25}
+.omega-v3-upload-stat small{color:#72766f;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.omega-v3 .omega-v3-section{padding:22px;min-width:0}
+.omega-v3-section-head{display:flex;gap:12px;align-items:start;justify-content:space-between;margin-bottom:15px;flex-wrap:wrap}
+.omega-v3-section-head h2{margin:4px 0 5px;color:#671e27;font-size:20px}
+.omega-v3-section-head p{margin:0;font-size:12px;line-height:1.5}
+.omega-v3-mapping-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.omega-v3-checkbox{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;color:#72766f}
+.omega-v3-checkbox input{accent-color:#671e27}
+.omega-v3-good,.omega-v3-warn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:650;white-space:nowrap}
+.omega-v3-good{color:#34744c}
+.omega-v3-warn{color:#9a5d19}
+.omega-v3-table{min-width:930px;border-collapse:collapse;width:100%;font-size:11px}
+.omega-v3-table thead th{padding:7px 8px;background:#f3f2ee;color:#72766f;text-transform:uppercase;letter-spacing:.02em;line-height:1.3;font-size:10px;text-align:left;white-space:nowrap;border-bottom:1px solid #e4e3de}
+.omega-v3-table tbody td{padding:5px 8px;line-height:1.28;vertical-align:middle;border-bottom:1px solid #eeece8}
+.omega-v3-table tbody tr:nth-child(even){background:#faf9f7}
+.omega-v3-table tbody td b{font-weight:600}
+.omega-v3-table tfoot th{padding:9px 8px;background:#f3f2ee;text-align:left;font-size:11px;color:#31342f;border-top:1px solid #e4e3de}
+.omega-v3-table td .form-input{width:100%;min-width:155px;box-sizing:border-box;height:31px;padding:5px 8px;margin:0;font-size:11px}
+.omega-v3-table td .omega-v3-number{min-width:98px;width:108px;text-align:right;font-size:11px}
+.omega-v3-money{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.omega-v3-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.omega-v3-metric{display:flex;flex-direction:column;gap:8px;padding:13px 10px;border:1px solid #e4e3de;background:#f7f6f2;border-radius:6px;min-width:0}
+.omega-v3-metric span{font-size:11px;color:#72766f}
+.omega-v3-metric strong{font-size:17px;font-variant-numeric:tabular-nums;color:#671e27;word-break:break-word}
+.omega-v3-metric small{font-size:10px;color:#72766f;line-height:1.3}
+.omega-v3-empty{padding:20px;color:#72766f;text-align:center;background:#f7f6f2;border-radius:6px;font-size:13px}
+.omega-v3-reconcile{display:flex;align-items:flex-start;gap:11px;margin-top:18px;padding:12px 14px;border:1px solid #cfe0d3;background:#f2f8f3;border-radius:6px;color:#34744c}
+.omega-v3-reconcile-warn{border-color:#e4d7b6;background:#fbf8f0;color:#9a5d19}
+.omega-v3-reconcile strong{font-size:12px}
+.omega-v3-reconcile p{margin:4px 0 0;color:#51544f;font-size:12px;line-height:1.5}
+.omega-v3 .fineprint{font-size:11px;line-height:1.6;margin:14px 0 0}
+.omega-v3-preview{scroll-margin-top:28px}
+@media(max-width:1120px){.omega-v3-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-v3-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.omega-v3-cards{grid-template-columns:1fr}.omega-v3-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-v3 .omega-v3-section{padding:16px}.omega-v3-actions>*{flex:1 1 190px}.omega-v3-metric strong{font-size:15px}}
+@media(max-width:430px){.omega-v3-metrics{grid-template-columns:1fr}}

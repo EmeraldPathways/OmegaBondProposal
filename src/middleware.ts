@@ -28,6 +28,10 @@ export function middleware(request:NextRequest){
   // Performance and withdrawal PDFs are read-only computations.
   if(pathname==="/api/v2/performance/pdf"&&request.method==="POST")
     return NextResponse.next();
+  // V3 only: authenticated workbook parsing, new-Neon portfolio saves and A4 PDF.
+  // Routes independently enforce admin authentication and origin checks.
+  if(["/api/v3/workbooks","/api/v3/portfolios","/api/v3/report/pdf"].includes(pathname)
+     &&request.method==="POST")return NextResponse.next();
   return NextResponse.json({
     error:"Omega V2 is a read-only development preview. Data-changing actions "+
       "are disabled until a separate V2 test database is configured."
