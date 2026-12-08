@@ -5,7 +5,7 @@ import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,Upl
 
 import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
 import V3FundEditor from "@/components/v3-fund-editor";
-import {assignHoldingFund,holdingMappingStatus} from "@/lib/v3-fund-mapping";
+import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch} from "@/lib/v3-fund-mapping";
 import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
 
 const today=()=>{
@@ -21,10 +21,6 @@ type FundOption=FundEntry;
 type SavedReport={id:string;reportType:string;filename:string;valuationDate:string;createdAt:string};
 const approvedByProvider=(provider:string,funds:FundOption[])=>
   funds.filter(f=>simple(f.provider)===simple(provider));
-function exactMatch(holding:V3Holding,funds:FundOption[]){
-  const found=approvedByProvider(holding.provider,funds).filter(f=>simple(f.name)===simple(holding.fundName));
-  return found.length===1?found[0].id:null;
-}
 function Metric({label,value,detail}:{label:string;value:string;detail?:string}){
   return <div className="omega-v3-metric"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>;
 }
@@ -32,6 +28,8 @@ export default function V3PerformanceWorkspace(){
   const [portfolio,setPortfolio]=useState<V3Portfolio>(empty);
   const [saved,setSaved]=useState<V3PortfolioSaved[]>([]);
   const [approvedFunds,setApprovedFunds]=useState<FundOption[]>([]);
+  const [fundsLoaded,setFundsLoaded]=useState(false);
+  const [showMatchReview,setShowMatchReview]=useState(false);
   const [fundEditorOpen,setFundEditorOpen]=useState(false);
   const [fundEditorSelected,setFundEditorSelected]=useState<string|null>(null);
   const [reports,setReports]=useState<SavedReport[]>([]);
@@ -55,13 +53,20 @@ export default function V3PerformanceWorkspace(){
     let active=true;
     fetch("/api/v3/funds",{credentials:"same-origin",cache:"no-store"})
       .then(async r=>{const json=await r.json();if(!r.ok)throw new Error(json.error??"Could not load active funds.");return json as {funds:FundOption[]};})
-      .then(j=>{if(active)setApprovedFunds(j.funds);})
+      .then(j=>{if(active){setApprovedFunds(j.funds);setFundsLoaded(true);}})
       .catch(e=>{if(active)setStatus(e instanceof Error?e.message:"Fund library is unavailable.");});
     return()=>{active=false;};
   },[]);
   // New fund profiles do not silently modify a previously saved client snapshot.
   // Match holdings explicitly or through a new workbook import, then Save Portfolio.
-  const mappedCount=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)!=="unmapped").length;
+  const mappedCount=portfolio.holdings.filter(h=>["ready","mapped-unprofiled"].includes(holdingMappingStatus(h,approvedFunds))).length;
+  const proposals=useMemo(()=>portfolio.holdings.map(h=>({
+    holding:h,match:proposeFundMatch(h,approvedFunds)
+  })),[portfolio.holdings,approvedFunds]);
+  const safePending=proposals.filter(({holding,match})=>!holding.mappedFundId&&match.fundId!==null&&
+    (match.kind==="exact"||match.kind==="alias"));
+  const reviewPending=proposals.filter(({holding,match})=>!holding.mappedFundId&&
+    (match.kind==="suggested"||match.kind==="ambiguous"));
   const profiledCount=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="ready").length;
   const pendingProfiles=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled").length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
@@ -86,11 +91,13 @@ export default function V3PerformanceWorkspace(){
     };
   },[previewVersion]);
   function edit(changes:Partial<V3Portfolio>){setPortfolio(p=>({...p,...changes}));setDirty(true);setStatus("Unsaved changes");}
-  function newPortfolio(){setPortfolio(empty());setReports([]);setDirty(false);setStatus("New unsaved portfolio");}
+  function newPortfolio(){setPortfolio(empty());setReports([]);setDirty(false);setShowMatchReview(false);setStatus("New unsaved portfolio");}
   function openPortfolio(id:string){
     const row=saved.find(r=>r.id===id);
     if(!row)return;
-    setPortfolio(row);setDirty(false);setStatus("Loaded saved portfolio");void loadReports(row.id);
+    setPortfolio(row);setDirty(false);setShowMatchReview(false);
+    setStatus("Loaded saved portfolio. "+(fundsLoaded?"Use Auto-match remaining to connect recognised fund names.":"Loading the fund library…"));
+    void loadReports(row.id);
   }
   async function loadReports(id:string){
     try{
@@ -143,14 +150,31 @@ export default function V3PerformanceWorkspace(){
       const response=await fetch("/api/v3/workbooks",{method:"POST",body:data,credentials:"same-origin"});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error??"Workbook could not be imported.");
-      const holdings=(result.holdings as V3Holding[]).map(h=>({...h,mappedFundId:exactMatch(h,approvedFunds)}));
+      let funds=approvedFunds;
+      if(!fundsLoaded){
+        const libraryResponse=await fetch("/api/v3/funds",{credentials:"same-origin",cache:"no-store"});
+        const library=await libraryResponse.json();
+        if(!libraryResponse.ok)throw Error(library.error??"Fund library unavailable. Workbook not imported.");
+        funds=library.funds as FundOption[];
+        setApprovedFunds(funds);setFundsLoaded(true);
+      }
+      const updated=preserveImportedMappings(portfolio.holdings,result.holdings as V3Holding[],funds);
+      const holdings=updated.holdings;
       const policies=result.policies as V3Policy[];
-      // A new workbook is a new revision of the currently loaded case, if any.
+      // A new workbook updates holdings and policies; preserve explicit matches on identical lines.
       edit({holdings,policies,sourceFilename:result.sourceFilename,importedAt:new Date().toISOString()});
       setStatus("Imported "+holdings.length+" holdings and "+policies.length+" policies. "+
-        (result.warnings?.length?result.warnings.length+" source warnings; review identifiers.":"Review matching and reconciliation before saving."));
+        updated.applied+" recognised funds matched automatically; existing manual matches preserved. "+
+        (result.warnings?.length?result.warnings.length+" source warnings require review.":"Review remaining suggestions and Save portfolio."));
     }catch(e){setStatus(e instanceof Error?e.message:"Workbook import failed.");}
     finally{setUploading(false);}
+  }
+  function applySafeMatches(){
+    if(!fundsLoaded){setStatus("Fund library is still loading. Cannot verify matches yet.");return;}
+    const matched=autoMatchUnmapped(portfolio.holdings,approvedFunds);
+    if(!matched.applied){setStatus("No additional verified matches. Review the remaining suggestions.");return;}
+    setPortfolio(p=>({...p,holdings:matched.holdings}));setDirty(true);setShowMatchReview(false);
+    setStatus(matched.applied+" provider-verified fund names matched. Existing manual selections were retained. Save portfolio to keep these mappings.");
   }
   function mapFund(id:string,fundId:string){
     const holding=portfolio.holdings.find(h=>h.id===id);
@@ -291,22 +315,40 @@ export default function V3PerformanceWorkspace(){
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
       <div className="omega-v3-section-head"><div>
         <span className="eyebrow">03 · FUND MATCHING</span><h2>Fund matching &amp; verification</h2>
-        <p className="muted">Only exact provider/fund names from the active Omega fund database are matched automatically. Confirm other holdings manually.</p>
+        <p className="muted">Matches provider names and known workbook variants (S9/S12 codes, fund aliases and abbreviations). Uncertain suggestions always need your approval.</p>
       </div><div className="omega-v3-mapping-tools">
         <span className={mappedCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {mappedCount} / {portfolio.holdings.length} mapped</span>
         <span className={profiledCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {profiledCount} / {portfolio.holdings.length} allocation profiles ready</span>
+        {fundsLoaded&&safePending.length>0&&<button type="button" className="btn primary" onClick={applySafeMatches}>
+          <CheckCircle2 size={15}/> Auto-match {safePending.length} recognised funds
+        </button>}
+        {fundsLoaded&&reviewPending.length>0&&<button type="button" className="btn quiet" onClick={()=>setShowMatchReview(v=>!v)}>
+          {showMatchReview?"Hide":"Review"} {reviewPending.length} suggestions
+        </button>}
         <label className="omega-v3-checkbox"><input type="checkbox" checked={onlyUnmapped} onChange={e=>setOnlyUnmapped(e.target.checked)}/> Show unmapped only</label>
         <button className="btn quiet" type="button" onClick={()=>{setFundEditorSelected(null);setFundEditorOpen(true);}}>
           <Plus size={15}/> Add fund
         </button>
       </div></div>
-      {pendingProfiles>0&&<p className="omega-v3-mapping-notice" role="status">
-        <CheckCircle2 size={16}/> <span><strong>{pendingProfiles} mapped holding(s) still need allocation profiles.</strong>
-        Choosing a fund saves the link in the form immediately, but the look-through figures require its asset,
-        regional and GICS percentages. Click <strong>Complete profile</strong> beside a mapped fund,
-        then <strong>Save portfolio</strong> to retain the mapping for this client.</span>
+      {safePending.length>0&&<p className="omega-v3-mapping-notice" role="status"><CheckCircle2 size={16}/>
+        <span><strong>{safePending.length} additional holdings have verified provider-specific fund matches.</strong>
+          Use the Auto-match button to apply them in one operation; existing manual selections will not be overwritten.</span>
+      </p>}
+      {showMatchReview&&<div className="omega-v3-match-review">
+        <strong>Suggested matches requiring confirmation</strong>
+        <p>These are similar names, not verified identities. Approve only where the underlying product and series are the same.</p>
+        <div className="omega-v3-match-review-list">{reviewPending.map(({holding,match})=><div key={holding.id} className="omega-v3-match-review-row">
+          <div><b>{holding.fundName}</b><small>{holding.provider} · {match.reason}</small></div>
+          <div>{match.suggestions.map(candidate=><button type="button" key={candidate.fundId}
+            className="btn quiet" onClick={()=>mapFund(holding.id,candidate.fundId)}>
+            Use {candidate.fundName}</button>)}</div>
+        </div>)}</div>
+      </div>}
+      {pendingProfiles>0&&<p className="omega-v3-profile-note">
+        {pendingProfiles} matched holdings do not yet have fund allocation profiles. Matching can be saved independently;
+        add factsheet allocations when you need the regional, sector and risk breakdown. No figures are invented.
       </p>}
       <div className="table-scroll"><table className="data-table omega-v3-table">
         <thead><tr><th>Schedule fund</th><th>Provider</th><th>Policy</th><th>Owner</th><th>Holding value</th><th>Omega fund library</th><th>Status</th></tr></thead>
@@ -317,7 +359,10 @@ export default function V3PerformanceWorkspace(){
             onChange={e=>mapFund(h.id,e.target.value)}>
             <option value="">Unmapped — choose approved fund</option>
             {approvedByProvider(h.provider,approvedFunds).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
-          </select></td>
+          </select>
+          {!h.mappedFundId&&proposals.find(p=>p.holding.id===h.id)?.match.kind==="suggested"&&
+            <small className="omega-v3-match-hint">Possible: {proposals.find(p=>p.holding.id===h.id)?.match.suggestions[0]?.fundName} — review before selecting</small>}
+          </td>
           <td>
             {holdingMappingStatus(h,approvedFunds)==="ready"
               ?<span className="omega-v3-good"><CheckCircle2 size={13}/> Matched · Profile ready</span>
@@ -325,7 +370,11 @@ export default function V3PerformanceWorkspace(){
                 ?<span className="omega-v3-warn"><CheckCircle2 size={13}/> Matched · Profile missing</span>
                 :holdingMappingStatus(h,approvedFunds)==="missing-from-library"
                   ?<span className="omega-v3-warn"><AlertTriangle size={13}/> Fund no longer available</span>
-                  :<span className="omega-v3-warn"><AlertTriangle size={13}/> Not matched</span>}
+                  :safePending.some(x=>x.holding.id===h.id)
+                    ?<span className="omega-v3-good"><CheckCircle2 size={13}/> Ready to auto-match</span>
+                    :<span className="omega-v3-warn"><AlertTriangle size={13}/>
+                      {reviewPending.some(x=>x.holding.id===h.id)?"Review suggested fund":"Needs matching"}
+                    </span>}
             {h.mappedFundId&&approvedFunds.some(f=>f.id===h.mappedFundId)&&<button
               className="omega-v3-mini-edit" type="button"
               onClick={(event)=>{event.stopPropagation();openFundEditor(h.mappedFundId);}}>
