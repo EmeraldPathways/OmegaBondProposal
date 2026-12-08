@@ -27,7 +27,7 @@ test("Omega's compact PDF handles a full 29-holding workbook without truncating 
     fundName:"Illustrative Balanced Fund Option "+String(i+1),
     value:1000+i,mappedFundId:null
   }));
-  const record={...sample,holdings};
+  const record:V3Portfolio={...sample,reportMode:"performance",holdings};
   const data=await renderToBuffer(V3PerformancePdf({portfolio:record}));
   assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
   assert.ok(data.byteLength>1500);
