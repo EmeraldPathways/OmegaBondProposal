@@ -57,3 +57,20 @@ test("All five formats appear in the client dropdown, PDF renderer and saved-rep
  assert.match(archive,/reportFilename/);
  assert.match(archive,/sector_policy/);
 });
+
+test("The Omega PDF matches the visual language of the four-page reference and places Section 07 above Section 06",()=>{
+ const pdf=readFileSync(new URL("../src/lib/pdf/v3-performance-report.tsx",import.meta.url),"utf8");
+ assert.match(pdf,/backgroundColor:C\.wine/,"maroon branded banner and headers");
+ assert.match(pdf,/barColumn=\{1\}/,"in-cell horizontal percentage charts");
+ assert.match(pdf,/barPct:r\.pct/,"GICS bars based on real fund allocations");
+ assert.match(pdf,/PORTFOLIO RISK METER \(1–7\)/,"seven-step risk meter");
+ assert.match(pdf,/Array\.from\(\{length:7\}/,"all seven risk segments appear");
+ assert.match(pdf,/barColor:C\.green/,"product/provider gain bars use the reference green");
+ const groupStart=pdf.indexOf('title="Performance by Product Group & Provider"');
+ const policyStart=pdf.indexOf('title="Cumulative Policy Performance (Net of Withdrawals)"');
+ assert.ok(groupStart>0&&policyStart>0&&groupStart<policyStart,
+   "Section 07 must appear before Section 06 in full dossier render order");
+ assert.match(pdf,/n=\{compact\?"01":"07"\}/);
+ assert.match(pdf,/n=\{compact\?"02":"06"\}/);
+ assert.match(pdf,/Performance Methodology & Risk Warning/);
+});

@@ -9,13 +9,13 @@ export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
 const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF",green:"#34744c"};
 const s=StyleSheet.create({
  page:{backgroundColor:C.white,paddingTop:33,paddingBottom:52,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:8,color:C.ink},
- banner:{backgroundColor:C.wine,borderRadius:6,height:47,paddingHorizontal:13,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ banner:{backgroundColor:C.wine,borderRadius:3,height:43,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
  bannerText:{fontSize:7,fontFamily:"Helvetica-Bold",color:"#FFFFFF",letterSpacing:.6},
  eyebrow:{color:C.gold,fontSize:7,letterSpacing:1.05,fontFamily:"Helvetica-Bold",marginTop:12},
- title:{fontFamily:"Times-Roman",fontSize:24,color:C.wine,marginTop:4,marginBottom:4},
+ title:{fontFamily:"Helvetica-Bold",fontSize:16,color:C.wine,marginTop:7,marginBottom:4},
  subtitle:{color:C.muted,fontSize:8,lineHeight:1.35,marginBottom:7},
- sectionTitle:{color:C.wine,fontFamily:"Times-Roman",fontSize:15,marginTop:12,marginBottom:6},
- sectionKicker:{color:C.gold,fontSize:7,marginTop:11,fontFamily:"Helvetica-Bold",letterSpacing:1},
+ sectionTitle:{color:C.ink,fontFamily:"Helvetica-Bold",fontSize:11.5,marginTop:3,marginBottom:7},
+ sectionKicker:{color:C.wine,fontSize:7,marginTop:11,fontFamily:"Helvetica-Bold",letterSpacing:1},
  meta:{borderWidth:.6,borderColor:C.border,marginTop:6,marginBottom:4},
  metaRow:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.3},
  metaLabel:{width:"24%",padding:5,backgroundColor:C.pale,color:C.wine,fontSize:6.9,fontFamily:"Helvetica-Bold"},
@@ -24,19 +24,26 @@ const s=StyleSheet.create({
  metric:{width:"19%",borderWidth:.6,borderColor:C.border,backgroundColor:C.pale,borderRadius:4,padding:6,minHeight:48},
  metricLabel:{fontSize:6.4,color:C.muted,marginBottom:6},metricValue:{fontSize:10.1,color:C.wine,fontFamily:"Helvetica-Bold"},
  head:{flexDirection:"row",backgroundColor:C.wine,paddingVertical:5,paddingHorizontal:4,minHeight:18},
- row:{flexDirection:"row",borderBottomWidth:.35,borderBottomColor:C.border,paddingVertical:2.1,paddingHorizontal:4,minHeight:14},
+ row:{flexDirection:"row",borderBottomWidth:.35,borderBottomColor:C.border,paddingVertical:3.0,paddingHorizontal:4,minHeight:15},
  subtotal:{backgroundColor:"#F3F2EE",borderTopColor:C.border,borderTopWidth:.4,paddingVertical:4},
  tableHeadText:{color:C.white,fontFamily:"Helvetica-Bold",fontSize:6.3,lineHeight:1.2},
  cell:{color:C.ink,fontSize:6.35,lineHeight:1.22},
  cellBold:{fontFamily:"Helvetica-Bold"},
  note:{fontSize:7,color:C.muted,lineHeight:1.4,marginTop:9},
  callout:{backgroundColor:"#FAF4F2",borderLeftWidth:2,borderLeftColor:C.wine,padding:7,marginTop:9},
- riskBox:{flexDirection:"row",gap:6,flexWrap:"wrap",borderWidth:.5,borderColor:C.border,backgroundColor:C.pale,padding:8,marginTop:8},
+ riskBox:{flexDirection:"row",gap:12,borderWidth:.5,borderColor:C.border,backgroundColor:C.pale,padding:8,marginTop:8,borderRadius:3},
  riskPill:{paddingVertical:4,paddingHorizontal:6,backgroundColor:"#EDECE8",borderRadius:3,fontSize:7},
  footer:{position:"absolute",left:36,right:36,bottom:23,flexDirection:"row",justifyContent:"space-between",borderTopWidth:.5,borderTopColor:C.border,paddingTop:7},
  footerText:{fontSize:6.8,color:C.muted},
- barOuter:{backgroundColor:"#E9EAEB",height:6,width:"100%",borderRadius:2,marginTop:2},
- barInner:{backgroundColor:C.wine,height:6,borderRadius:2}
+ barOuter:{backgroundColor:"#E9EAEB",height:7,width:"100%",borderRadius:1,marginTop:2},
+ barInner:{backgroundColor:C.wine,height:7,borderRadius:1},
+  visualLabel:{fontSize:6.5,color:C.muted,fontFamily:"Helvetica-Bold"},
+  riskScale:{flexDirection:"row",gap:3,marginTop:6},
+  riskStep:{width:24,height:16,backgroundColor:"#E2E4E6",borderRadius:2,justifyContent:"center",alignItems:"center"},
+  riskStepText:{fontSize:8,color:C.ink,fontFamily:"Helvetica-Bold"},
+  riskStepActive:{backgroundColor:C.wine},
+  lightRow:{backgroundColor:"#FBFBFB"},
+  positive:{color:C.green,fontFamily:"Helvetica-Bold"}
 });
 const euros=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",minimumFractionDigits:0,maximumFractionDigits:0}).format(n);
 const pct=(part:number,total:number)=>total>0?(part/total*100).toFixed(2)+"%":"0.00%";
@@ -58,11 +65,18 @@ function Head({tag,title,subtitle}:{tag:string;title?:string;subtitle?:string}){
 function Section({n,title}:{n:string;title:string}){return <>
  <Text style={s.sectionKicker}>SECTION {n}</Text><Text style={s.sectionTitle}>{title}</Text>
 </>;}
-function Table({headers,widths,rows}:{headers:string[];widths:string[];rows:{cells:(string|number)[];bold?:boolean}[]}){
+type OmegaTableRow={cells:(string|number)[];bold?:boolean;barPct?:number;barColor?:string};
+function Table({headers,widths,rows,barColumn,positiveColumns=[]}:{headers:string[];widths:string[];rows:OmegaTableRow[];barColumn?:number;positiveColumns?:number[]}){
  return <View>
   <View style={s.head} wrap={false}>{headers.map((h,i)=><Text key={i} style={[s.tableHeadText,{width:widths[i],textAlign:i===headers.length-1?"right":"left"}]}>{h}</Text>)}</View>
-  {rows.map((r,j)=><View key={j} wrap={false} style={[s.row,r.bold?s.subtotal:{}]}>
-   {r.cells.map((c,i)=><Text key={i} style={[s.cell,r.bold?s.cellBold:{},{width:widths[i],textAlign:i===headers.length-1?"right":"left"}]}>{String(c)}</Text>)}
+  {rows.map((r,j)=><View key={j} wrap={false} style={[s.row,j%2?s.lightRow:{},r.bold?s.subtotal:{}]}>
+   {r.cells.map((c,i)=>i===barColumn&&r.barPct!==undefined
+     ?<View key={i} style={{width:widths[i],paddingHorizontal:6,justifyContent:"center"}}>
+       <View style={s.barOuter}><View style={[s.barInner,{width:Math.max(0,Math.min(100,r.barPct))+"%",backgroundColor:r.barColor??C.wine}]}/></View>
+      </View>
+     :<Text key={i} style={[s.cell,r.bold?s.cellBold:{},
+       positiveColumns.includes(i)&&String(c).startsWith("+")?s.positive:{},
+       {width:widths[i],textAlign:i===headers.length-1?"right":"left",paddingRight:i===headers.length-1?2:4}]}>{String(c)}</Text>)}
   </View>)}
  </View>;
 }
@@ -115,12 +129,18 @@ function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag}/><CaseMeta portfolio={portfolio}/>
   <Section n="02" title="Look-Through Equity Sector Exposure (GICS Breakdown)"/>
-  <Table headers={["GICS SECTOR / ASSET SLEEVE","EST. VALUE","% OF PORTFOLIO","% OF EQUITY"]}
-    widths={["45%","18%","18%","19%"]}
-    rows={[...x.sectors.map(r=>({cells:[r.name,euros(r.value),decimal(r.pct),decimal(r.equityPct)]})),
-      {cells:["Total Equity Sleeve",euros(x.equity),pct(x.equity,x.total),"100.00%"],bold:true},
-      {cells:["Non-Equity",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"]},
-      {cells:["Total Portfolio Allocation",euros(x.total),"100.00%","—"],bold:true}]}/>
+  <Table headers={["GICS SECTOR / ASSET SLEEVE","PORTFOLIO WEIGHT (0–100%)","EST. VALUE (€)","% OF PORTFOLIO","% OF EQUITY"]}
+    widths={["31%","26%","17%","13%","13%"]} barColumn={1}
+    rows={[
+      ...x.sectors.map(r=>({cells:[r.name,"",euros(r.value),decimal(r.pct),decimal(r.equityPct)],
+        barPct:r.pct,barColor:C.wine})),
+      {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
+        barPct:x.total?x.equity/x.total*100:0,barColor:C.wine,bold:true},
+      {cells:["Non-Equity (Bonds, Property/Alts, Cash)","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
+        barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
+      {cells:["Total Portfolio Allocation","",euros(x.total),"100.00%","100.00%"],
+        barPct:100,barColor:C.wine,bold:true}
+    ]}/>
   <Section n="03" title="The 10 Largest Companies You Own"/>
   <Table headers={["RANK","COMPANY NAME","FUNDS HOLDING THIS COMPANY","CONFIRMED VALUE"]}
     widths={["7%","30%","45%","18%"]}
@@ -145,13 +165,22 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag}/><CaseMeta portfolio={portfolio}/>
   <Section n="04" title="Portfolio Risk Profile (1–7 Scale)"/>
-  <View style={s.riskBox}>
-   <Text style={s.riskPill}>WEIGHTED RISK: {x.weightedRisk?.toFixed(1)??"N/A"} / 7 {x.weightedRisk===null?"":"("+riskLabel(x.weightedRisk)+")"}</Text>
-   <Text style={s.riskPill}>Low (1–2): {euros(x.riskBands.low)}</Text>
-   <Text style={s.riskPill}>Low–Med (3): {euros(x.riskBands.lowMed)}</Text>
-   <Text style={s.riskPill}>Medium (4): {euros(x.riskBands.medium)}</Text>
-   <Text style={s.riskPill}>Med–High (5): {euros(x.riskBands.medHigh)}</Text>
-   <Text style={s.riskPill}>High (6–7): {euros(x.riskBands.high)}</Text>
+  <View style={s.riskBox} wrap={false}>
+     <View style={{width:"39%"}}>
+       <Text style={s.visualLabel}>PORTFOLIO RISK METER (1–7): {x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text>
+       <View style={s.riskScale}>{Array.from({length:7},(_,i)=><View key={i}
+         style={[s.riskStep,x.weightedRisk!==null&&i+1===Math.round(x.weightedRisk)?s.riskStepActive:{}]}>
+         <Text style={[s.riskStepText,x.weightedRisk!==null&&i+1===Math.round(x.weightedRisk)?{color:C.white}:{}]}>{i+1}</Text>
+       </View>)}</View>
+     </View>
+     <View style={{width:"59%",flexDirection:"row",flexWrap:"wrap",gap:4}}>
+       {([
+         ["Low (1–2)",x.riskBands.low],["Low–Med (3)",x.riskBands.lowMed],
+         ["Medium (4)",x.riskBands.medium],["Med–High (5)",x.riskBands.medHigh],
+         ["High (6–7)",x.riskBands.high]
+       ] as [string,number][]).filter(([,n])=>n>0).map(([label,n])=>
+         <Text key={label} style={s.riskPill}>{label}: {euros(n)} ({pct(n,x.total)})</Text>)}
+     </View>
   </View>
   <Section n="05" title="Consolidated Holdings by Provider & Policy"/>
   <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ %","EQUITY (€)","TOTAL (€)"]}
@@ -162,11 +191,29 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
 }
 function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boolean}){
  const x=performanceSummary(portfolio);
+ const productPositive=x.byProduct.reduce((n,g)=>n+Math.max(0,g.gain),0);
+ const providerPositive=x.byProvider.reduce((n,g)=>n+Math.max(0,g.gain),0);
+ const barShare=(gain:number,total:number)=>total>0?Math.max(0,gain)/total*100:0;
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="PORTFOLIO PERFORMANCE REPORT" title={compact?"Cumulative Portfolio Performance Review":undefined}
-    subtitle={compact?"Contributions and withdrawals compared against current policy valuations":undefined}/>
+  <Head tag={compact?"PORTFOLIO PERFORMANCE REPORT":"PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}
+    title={compact?"Portfolio Performance Review":undefined}
+    subtitle={compact?"Product/provider results and policy performance, net of withdrawals":undefined}/>
   <CaseMeta portfolio={portfolio}/>
-  <Section n={compact?"01":"06"} title="Cumulative Policy Performance (Net of Withdrawals)"/>
+  <Section n={compact?"01":"07"} title="Performance by Product Group & Provider"/>
+  <Table headers={["PRODUCT GROUP","SHARE OF NET GAIN","NET INVESTED","BALANCE","NET GAIN (€)","RETURN (%)"]}
+    widths={["32%","20%","14%","13%","12%","9%"]} barColumn={1} positiveColumns={[4,5]}
+    rows={x.byProduct.length?x.byProduct.map(g=>({
+      cells:[g.name+" ("+g.count+")","",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)],
+      barPct:barShare(g.gain,productPositive),barColor:C.green
+    })):[{cells:["No product-level performance","", "—","—","—","—"],barPct:0}]}/>
+  <View style={{marginTop:8}}/>
+  <Table headers={["PROVIDER","SHARE OF NET GAIN","NET INVESTED","BALANCE","NET GAIN (€)","RETURN (%)"]}
+    widths={["32%","20%","14%","13%","12%","9%"]} barColumn={1} positiveColumns={[4,5]}
+    rows={x.byProvider.length?x.byProvider.map(g=>({
+      cells:[g.name+" ("+g.count+")","",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)],
+      barPct:barShare(g.gain,providerPositive),barColor:C.green
+    })):[{cells:["No provider-level performance","", "—","—","—","—"],barPct:0}]}/>
+  <Section n={compact?"02":"06"} title="Cumulative Policy Performance (Net of Withdrawals)"/>
   <View style={s.strip}>
     <Metric label="TOTAL INVESTED" value={euros(x.invested)}/>
     <Metric label="TOTAL WITHDRAWN" value={euros(x.withdrawn)}/>
@@ -175,20 +222,11 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
     <Metric label="NET GAIN / RETURN" value={signed(x.gain)+" ("+ret(x.returnPct)+")"}/>
   </View>
   <Table headers={["PROVIDER","POLICY","POLICY TYPE","OWNER","START DATE","INVESTED","WITHDRAWN","NET INV.","BALANCE","GAIN","RETURN"]}
-    widths={["10%","8%","12%","10%","10%","9%","9%","8%","9%","8%","7%"]}
+    widths={["10%","8%","12%","10%","10%","9%","9%","8%","9%","8%","7%"]} positiveColumns={[9,10]}
     rows={[...x.rows.map(r=>({cells:[r.provider,r.policyNumber,r.policyType,r.owner,r.startDate??"—",
       euros(r.invested),euros(r.withdrawn),euros(r.net),euros(r.currentValue),signed(r.gain),ret(r.returnPct)]})),
       {cells:["TOTAL",String(x.rows.length)+" policies","","","",euros(x.invested),euros(x.withdrawn),euros(x.net),euros(x.balance),signed(x.gain),ret(x.returnPct)],bold:true}]}/>
-  <Section n={compact?"02":"07"} title="Performance by Product Group & Provider"/>
-  <Text style={[s.note,{marginBottom:4}]}>BY PRODUCT GROUP</Text>
-  <Table headers={["PRODUCT GROUP","NET INVESTED","BALANCE","NET GAIN","RETURN"]}
-    widths={["40%","15%","15%","15%","15%"]}
-    rows={x.byProduct.map(g=>({cells:[g.name+" ("+g.count+")",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)]}))}/>
-  <Text style={[s.note,{marginBottom:4}]}>BY PROVIDER</Text>
-  <Table headers={["PROVIDER","NET INVESTED","BALANCE","NET GAIN","RETURN"]}
-    widths={["40%","15%","15%","15%","15%"]}
-    rows={x.byProvider.map(g=>({cells:[g.name+" ("+g.count+")",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)]}))}/>
-  <Text style={s.note}>Performance Methodology & Risk Warning: As in the supplied HTML, cumulative net-capital return compares current balances against net investment (total contributions less withdrawals). This is a simple cash-capital comparison, not a time-weighted return or annualised figure. Contributions made recently have had shorter investment periods. Past performance is not a reliable guide to future performance.</Text>
+  <Text style={s.note}>Performance Methodology & Risk Warning: Net investment equals total contributions less withdrawals. Net gain equals current balance less net investment; the cumulative percentage return divides net gain by net investment where positive. This measures net capital change, not time-weighted or annualised performance. Recent contributions have had shorter investment periods. Past performance is not a reliable guide to future performance; values and exchange rates may fall as well as rise.</Text>
   <Footer/>
  </Page>;
 }
