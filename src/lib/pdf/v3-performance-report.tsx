@@ -50,6 +50,10 @@ const pct=(part:number,total:number)=>total>0?(part/total*100).toFixed(2)+"%":"0
 const decimal=(n:number)=>n.toFixed(2)+"%";
 const signed=(n:number)=>(n>=0?"+":"−")+euros(Math.abs(n));
 const ret=(n:number|null)=>n===null?"Capital Recovered":(n>=0?"+":"")+n.toFixed(2)+"%";
+// The reference dossier is a concise summary: identify the leading contributing
+// funds, and disclose the remaining count instead of making a Top-10 row span pages.
+const fundListShort=(names:string[],limit=3)=>names.slice(0,limit).join(", ")+
+ (names.length>limit?" + "+String(names.length-limit)+" other funds":"");
 function Logo(){return <Svg width={130} height={34} viewBox="0 0 1024 266">
  {OMEGA_LOGO_PATHS.map((d,i)=><Path key={i} d={d} fill={C.white} fillRule="evenodd"/>)}
 </Svg>;}
@@ -144,7 +148,7 @@ function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
   <Section n="03" title="The 10 Largest Companies You Own"/>
   <Table headers={["RANK","COMPANY NAME","FUNDS HOLDING THIS COMPANY","CONFIRMED VALUE"]}
     widths={["7%","30%","45%","18%"]}
-    rows={x.companies.length?x.companies.map((r,i)=>({cells:[i+1,r.name,r.funds.join(", "),r.value>0?euros(r.value)+" + Top-10*":"Top-10 Holding*"]}))
+    rows={x.companies.length?x.companies.map((r,i)=>({cells:[i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value)+" + Top-10*":"Top-10 Holding*"]}))
       :[{cells:["—","Company holdings not provided","Enter Top-10 holdings in Fund Library","—"]}]}/>
   <Text style={s.note}>* Exact euro exposures are shown only when published company weights have been supplied; a Top-10 company name without a weight identifies an underlying holding but does not establish an exact portfolio exposure.</Text>
   <Text style={s.note}>GICS data is based on the saved fund profiles. A proxy or client-input classification is displayed as supplied and should be checked against the relevant factsheet.</Text>
@@ -298,7 +302,7 @@ function TopCompaniesPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEnt
   <Table headers={["RANK","COMPANY","FUNDS HOLDING COMPANY","CONFIRMED EURO EXPOSURE"]}
    widths={["8%","30%","42%","20%"]}
    rows={x.companies.length?x.companies.map((r,i)=>({cells:[
-      i+1,r.name,r.funds.join(", "),r.value>0?euros(r.value)+"*":"Weight not supplied"
+      i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value)+"*":"Weight not supplied"
    ]})):[{cells:["—","No constituents supplied","Add Top-10 companies to fund profiles","—"]}]}/>
   <Text style={s.note}>Top-10 inclusion identifies an underlying holding, not an exact portfolio weight. Euro exposure is reported only when a source weight is available. The list is indicative: ranking by actual ownership cannot be established for funds without published security weights.</Text>
   <Text style={s.note}>The region overview on the preceding page is based on the same saved allocations and holdings values.</Text>

@@ -5,6 +5,7 @@ import {renderToBuffer} from "@react-pdf/renderer";
 import {V3_REPORT_FORMATS,reportFormat,reportFilename} from "../src/lib/v3-report-formats";
 import {v3PortfolioSchema,type V3Portfolio} from "../src/lib/v3-portfolio";
 import V3PerformancePdf from "../src/lib/pdf/v3-performance-report";
+import {htmlSeedEntries} from "../src/lib/v3-html-fund-seed";
 
 const providers=["Aviva","Zurich","New Ireland","Standard Life"];
 const portfolio:V3Portfolio={
@@ -73,4 +74,18 @@ test("The Omega PDF matches the visual language of the four-page reference and p
  assert.match(pdf,/n=\{compact\?"01":"07"\}/);
  assert.match(pdf,/n=\{compact\?"02":"06"\}/);
  assert.match(pdf,/Performance Methodology & Risk Warning/);
+});
+
+test("The 29 source fund profiles and real Top-10 constituent lists still fit all five target page counts",async()=>{
+ const source=htmlSeedEntries();
+ assert.equal(source.length,29);
+ const funds=source.map(p=>({id:p.fundId,provider:p.provider,name:p.name,profile:p.profile,version:1,custom:p.isCustom}));
+ const holdings=source.map((f,i)=>({...portfolio.holdings[i],provider:f.provider,
+   fundName:f.name,mappedFundId:f.fundId}));
+ const withProfiles={...portfolio,holdings};
+ for(const format of V3_REPORT_FORMATS){
+   const buffer=await renderToBuffer(V3PerformancePdf({portfolio:{...withProfiles,reportMode:format.id},funds}));
+   const pages=buffer.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
+   assert.equal(pages.length,format.pages,format.id+" with complete fund profiles");
+ }
 });
