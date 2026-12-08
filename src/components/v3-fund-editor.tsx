@@ -16,6 +16,7 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
   const [picked,setPicked]=useState(selectedId??"");
   const [form,setForm]=useState<FundProfile>(()=>emptyFundProfile());
   const [quick,setQuick]=useState("");
+  const [top10Draft,setTop10Draft]=useState("");
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const existing=useMemo(()=>funds.find(f=>f.id===picked),[funds,picked]);
@@ -24,7 +25,7 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
     setForm(f?.profile
       ?{...emptyFundProfile(),...f.profile,id:f.id,version:f.version??undefined,Provider:f.provider,Fund_Name:f.name}
       :{...emptyFundProfile(),...(f?{id:f.id,Provider:f.provider,Fund_Name:f.name}:{})});
-    setMessage("");setQuick("");
+    setMessage("");setQuick("");setTop10Draft(f?.profile?.Top10.join(", ")??"");
   },[picked,funds]);
   useEffect(()=>{
     function onKey(e:KeyboardEvent){if(e.key==="Escape")onClose();}
@@ -41,6 +42,7 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
       const {id:_ignoredId,version:_ignoredVersion,...data}=partial;
       void _ignoredId;void _ignoredVersion;
       setForm(old=>({...old,...data}));
+      if(data.Top10)setTop10Draft(data.Top10.join(", "));
       setMessage("JSON / CSV loaded — verify the percentage totals before saving.");
     }catch(e){setMessage(e instanceof Error?e.message:"Could not parse JSON or CSV row.");}
   }
@@ -100,8 +102,8 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
           <label><span>GICS Basis</span><select value={form.GICS_Basis} onChange={e=>update("GICS_Basis",e.target.value as FundProfile["GICS_Basis"])}>
             {["Exact","Exact+Split","Proxy","Client-Input","N/A"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label><span>Top-10 Companies (comma-separated, optional)</span>
-            <input placeholder="Apple Inc, Microsoft Corporation, NVIDIA Corporation" value={form.Top10.join(", ")}
-              onChange={e=>update("Top10",e.target.value.split(",").map(x=>x.trim()).filter(Boolean))}/>
+            <input placeholder="Apple Inc, Microsoft Corporation, NVIDIA Corporation" value={top10Draft}
+              onChange={e=>{setTop10Draft(e.target.value);update("Top10",e.target.value.split(",").map(x=>x.trim()).filter(Boolean));}}/>
           </label>
         </div>
       </div>

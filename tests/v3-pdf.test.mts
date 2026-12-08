@@ -27,7 +27,7 @@ test("Omega's compact PDF handles a full 29-holding workbook without truncating 
     fundName:"Illustrative Balanced Fund Option "+String(i+1),
     value:1000+i,mappedFundId:null
   }));
-  const record:V3Portfolio={...sample,reportMode:"performance",holdings};
+  const record={...sample,holdings};
   const data=await renderToBuffer(V3PerformancePdf({portfolio:record}));
   assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
   assert.ok(data.byteLength>1500);
@@ -35,10 +35,20 @@ test("Omega's compact PDF handles a full 29-holding workbook without truncating 
   assert.equal(pages.length,2,"A 29-holding client report should fit two A4 pages.");
 });
 
-test("Full Omega look-through dossier has four A4 pages including cumulative policy return",async()=>{
- const record:V3Portfolio={...sample,reportMode:"dossier"};
- const data=await renderToBuffer(V3PerformancePdf({portfolio:record,funds:[]}));
- assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
- const pages=data.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
- assert.equal(pages.length,4,"Full dossier should contain regions, GICS, holdings and performance pages.");
+test("Full dossier with 29 holdings and 11 policies stays within four A4 pages",async()=>{
+ const providers=["Aviva","Zurich","New Ireland","Standard Life"];
+ const holdings=Array.from({length:29},(_,i)=>({
+   id:"row-"+i,provider:providers[i%4],owner:"Illustrative Client",
+   policyNumber:"TEST-"+String(i%11).padStart(3,"0"),
+   fundName:"Illustrative Balanced Fund "+String(i+1),value:10000+i,mappedFundId:null
+ }));
+ const policies=Array.from({length:11},(_,i)=>({
+   id:"policy-"+i,provider:providers[i%4],owner:"Illustrative Client",
+   policyNumber:"TEST-"+String(i).padStart(3,"0"),policyType:i%2?"PRSA":"ARF",
+   startDate:"2022-01-01",invested:20000,withdrawn:1000,currentValue:23000
+ }));
+ const portfolio:V3Portfolio={...sample,reportMode:"dossier",holdings,policies};
+ const pdf=await renderToBuffer(V3PerformancePdf({portfolio,funds:[]}));
+ const pages=pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
+ assert.equal(pages.length,4,"29 holdings / 11 policies should fit the four dossier sections.");
 });
