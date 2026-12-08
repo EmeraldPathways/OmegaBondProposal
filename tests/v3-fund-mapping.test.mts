@@ -123,3 +123,10 @@ test("Duplicate normalised names are left for review rather than guessed",()=>{
   assert.equal(proposal.kind,"ambiguous");
   assert.equal(proposal.fundId,null);
 });
+
+test("Currency, hedging and class suffixes are not removed as if they were workbook codes",()=>{
+  for(const name of ["Prisma 3 (USD)","Prisma 3 (HEDGED)","Prisma 3 (DIST)"]){
+    const proposal=proposeFundMatch({provider:"Zurich",fundName:name},approved);
+    assert.equal(proposal.fundId,null,name+" must not silently match the unsuffixed fund");
+  }
+});

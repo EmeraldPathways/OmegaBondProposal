@@ -172,9 +172,9 @@ export default function V3PerformanceWorkspace(){
   function applySafeMatches(){
     if(!fundsLoaded){setStatus("Fund library is still loading. Cannot verify matches yet.");return;}
     const matched=autoMatchUnmapped(portfolio.holdings,approvedFunds);
-    if(!matched.applied){setStatus("No additional verified matches. Review the remaining suggestions.");return;}
+    if(!matched.applied){setStatus("No additional high-confidence name matches. Review the remaining suggestions.");return;}
     setPortfolio(p=>({...p,holdings:matched.holdings}));setDirty(true);setShowMatchReview(false);
-    setStatus(matched.applied+" provider-verified fund names matched. Existing manual selections were retained. Save portfolio to keep these mappings.");
+    setStatus(matched.applied+" high-confidence fund names matched. Existing manual selections were retained. Save portfolio to keep these mappings.");
   }
   function mapFund(id:string,fundId:string){
     const holding=portfolio.holdings.find(h=>h.id===id);
@@ -333,12 +333,12 @@ export default function V3PerformanceWorkspace(){
         </button>
       </div></div>
       {safePending.length>0&&<p className="omega-v3-mapping-notice" role="status"><CheckCircle2 size={16}/>
-        <span><strong>{safePending.length} additional holdings have verified provider-specific fund matches.</strong>
+        <span><strong>{safePending.length} additional holdings have high-confidence provider-specific name matches.</strong>
           Use the Auto-match button to apply them in one operation; existing manual selections will not be overwritten.</span>
       </p>}
       {showMatchReview&&<div className="omega-v3-match-review">
         <strong>Suggested matches requiring confirmation</strong>
-        <p>These are similar names, not verified identities. Approve only where the underlying product and series are the same.</p>
+        <p>These are similar names, not confirmed fund identities. Approve only where the underlying product and series are the same.</p>
         <div className="omega-v3-match-review-list">{reviewPending.map(({holding,match})=><div key={holding.id} className="omega-v3-match-review-row">
           <div><b>{holding.fundName}</b><small>{holding.provider} · {match.reason}</small></div>
           <div>{match.suggestions.map(candidate=><button type="button" key={candidate.fundId}

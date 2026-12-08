@@ -11,10 +11,10 @@ const normal=(s:string)=>s.toLowerCase().replace(/&/g," and ").normalize("NFKD")
 const normalizedProvider=(s:string)=>normal(s).replace(/^standard life ireland$/,"standard life");
 function trimShareCode(name:string){
   // Workbook codes such as S9(AE67), S12(14T), (TASA) and (QEAA) are not fund identities.
-  // Never strip a descriptive class, e.g. "(Unhedged)" or the explicit suffix ".D".
+  // Strip only known Zurich code suffixes, never descriptive classes such as (USD)/(Hedged) or .D.
   return name.trim()
     .replace(/\s+s(?:eries\s*)?(?:9|12)\s*\(\s*[a-z0-9]{2,6}\s*\)\s*$/i,"")
-    .replace(/\s*\(\s*[A-Z0-9]{2,6}\s*\)\s*$/,"")
+    .replace(/\s*\(\s*(?:QEAA|P4AA|PPAA|TASA|TASG)\s*\)\s*$/i,"")
     .trim();
 }
 function canonical(name:string,provider:string){
@@ -80,7 +80,7 @@ export function proposeFundMatch(holding:Pick<V3Holding,"provider"|"fundName">,f
     const raw=normal(holding.fundName)===normal(target.name);
     const kind:MatchKind=raw?"exact":"alias";
     return {kind,fundId:target.id,
-      reason:raw?"Exact fund name and provider":"Verified naming variation: provider prefix, workbook code or known fund alias",
+      reason:raw?"Exact fund name and provider":"Recognised naming variation: provider prefix, workbook code or reviewed fund alias",
       suggestions:[]};
   }
   if(match.length>1)return {kind:"ambiguous",fundId:null,reason:"Multiple library entries share this name. Select manually.",
