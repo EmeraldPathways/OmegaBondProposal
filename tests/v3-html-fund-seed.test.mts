@@ -1,4 +1,5 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {htmlSeedEntries} from "../src/lib/v3-html-fund-seed";
 import {proposeFundMatch,autoMatchUnmapped,holdingMappingStatus} from "../src/lib/v3-fund-mapping";
@@ -57,4 +58,9 @@ test("Client-entered Stocktrade remains identifiable, and the fixed-term suffix 
  assert.equal(funds.find(f=>f.id===stock.fundId)?.name,"Stocktrade (Client Health Care)");
  assert.equal(proposeFundMatch({provider:"Aviva",fundName:"Another Fixed.D"},funds).fundId,null);
  assert.equal(proposeFundMatch({provider:"New Ireland",fundName:"Aviva 5 Year & 6 Month Fixed.D"},funds).fundId,null);
+});
+
+test("V3 marks the imported Stocktrade profile as client input requiring verification",()=>{
+ const source=readFileSync(new URL("../src/components/v3-performance-workspace.tsx",import.meta.url),"utf8");
+ assert.match(source,/Matched · Client-input profile: verify/);
 });

@@ -365,7 +365,9 @@ export default function V3PerformanceWorkspace(){
           </td>
           <td>
             {holdingMappingStatus(h,approvedFunds)==="ready"
-              ?<span className="omega-v3-good"><CheckCircle2 size={13}/> Matched · Profile ready</span>
+              ?(approvedFunds.find(f=>f.id===h.mappedFundId)?.profile?.Asset_Basis==="Client-Input"
+                ?<span className="omega-v3-warn"><CheckCircle2 size={13}/> Matched · Client-input profile: verify</span>
+                :<span className="omega-v3-good"><CheckCircle2 size={13}/> Matched · Profile ready</span>)
               :holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled"
                 ?<span className="omega-v3-warn"><CheckCircle2 size={13}/> Matched · Profile missing</span>
                 :holdingMappingStatus(h,approvedFunds)==="missing-from-library"
