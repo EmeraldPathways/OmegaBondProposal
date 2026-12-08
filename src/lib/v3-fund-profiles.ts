@@ -8,7 +8,8 @@ export const GICS=["GICS_IT_Pct","GICS_Financials_Pct","GICS_Industrials_Pct","G
 export const LABELS=["Equity","Bonds","Property","Alternatives","Cash","N. America","Eurozone","UK","Other Eur","APAC / EM","Un-split","Info Tech","Financials","Industrials","Health Care","Cons. Disc.","Comm. Svcs","Cons. Staples","Materials","Energy","Utilities","Real Estate"];
 export const CSV_COLS=["Provider","Fund_Name","Factsheet_Date","Asset_Basis","Region_Basis","GICS_Basis","Risk_Rating",...ASSET,...REGION,...GICS];
 const percent=z.number().finite().min(0).max(100);
-const numberFields=Object.fromEntries([...ASSET,...REGION,...GICS].map(key=>[key,percent]));
+type PercentKey=typeof ASSET[number]|typeof REGION[number]|typeof GICS[number];
+const numberFields=Object.fromEntries([...ASSET,...REGION,...GICS].map(key=>[key,percent])) as Record<PercentKey,typeof percent>;
 export const fundProfileSchema=z.object({
   id:z.string().max(120).optional(),version:z.number().int().positive().optional(),
   Provider:z.string().trim().min(1).max(120),Fund_Name:z.string().trim().min(1).max(240),
