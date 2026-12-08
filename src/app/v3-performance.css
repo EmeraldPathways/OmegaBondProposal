@@ -23,8 +23,6 @@
 .omega-v3-section-head h2{margin:4px 0 5px;color:#671e27;font-size:20px}
 .omega-v3-section-head p{margin:0;font-size:12px;line-height:1.5}
 .omega-v3-mapping-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.omega-v3-checkbox{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;color:#72766f}
-.omega-v3-checkbox input{accent-color:#671e27}
 .omega-v3-good,.omega-v3-warn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:650;white-space:nowrap}
 .omega-v3-good{color:#34744c}
 .omega-v3-warn{color:#9a5d19}
@@ -90,3 +88,7 @@
 .omega-v3-match-review-row .btn{font-size:10px;padding:6px 9px;min-height:30px}
 .omega-v3-match-hint{display:block;color:#9a5d19;font-size:10px;line-height:1.45;margin:5px 0 0}
 .omega-v3-profile-note{background:#f7f6f2;border-left:3px solid #988b54;padding:10px 12px;color:#555;font-size:11px;line-height:1.5;margin:0 0 12px}
+
+/* The matching queue only contains holdings that need action. */
+.omega-v3-mapping-complete{display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid #d5e5da;background:#f7faf8;color:#296241;font-size:12px;line-height:1.55;border-radius:4px}
+.omega-v3-mapping-complete svg{flex-shrink:0}

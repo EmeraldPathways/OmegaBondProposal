@@ -135,6 +135,17 @@ export function holdingMappingStatus(
   if(!match)return "missing-from-library";
   return match.profile?"ready":"mapped-unprofiled";
 }
+/** Show only holdings that still need an approved library match.
+ * A mapped fund with no allocation profile is matched, not unmatched;
+ * an ID that is no longer in the library must be reviewed again.
+ */
+export function requiresHoldingMatch(
+  holding:Pick<V3Holding,"mappedFundId">,
+  funds:readonly FundEntry[]
+):boolean {
+  const status=holdingMappingStatus(holding,funds);
+  return status==="unmapped"||status==="missing-from-library";
+}
 export function assignHoldingFund(
   holdings:readonly V3Holding[],holdingId:string,fundId:string|null,
   funds:readonly FundEntry[]

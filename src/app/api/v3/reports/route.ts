@@ -8,6 +8,7 @@ import {v2DatabaseGuard} from "@/lib/v2-investment-schema";
 import {v3PortfolioSchema} from "@/lib/v3-portfolio";
 import {listV3FundEntries} from "@/lib/server/v3-fund-library";
 import V3PerformancePdf from "@/lib/pdf/v3-performance-report";
+import {reportFilename} from "@/lib/v3-report-formats";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -16,7 +17,7 @@ const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nos
 const error=(message:string,status=400)=>NextResponse.json({error:message},{status,headers});
 async function permitted(){return isLoginConfigured()&&(await auth())?.user?.email?.toLowerCase()===ADMIN_EMAIL;}
 const uuid=z.string().uuid();
-const inputSchema=z.object({portfolioId:uuid,reportMode:z.enum(["dossier","performance"]).optional()});
+const inputSchema=z.object({portfolioId:uuid,reportMode:z.enum(["performance","combined","sector_policy","region_top10","dossier"]).optional()});
 
 export async function GET(request:Request){
  if(!await permitted())return error("Unauthorised",401);
@@ -59,7 +60,7 @@ export async function POST(request:Request){
   if(pdf.byteLength<1000||pdf.byteLength>2_000_000||pdf.subarray(0,5).toString("ascii")!=="%PDF-")
    return error("The PDF could not be saved because its output is invalid or too large.",422);
   const id=randomUUID();
-  const filename=(portfolio.reportMode==="performance"?"Omega-Performance-":"Omega-Full-Dossier-")+portfolio.valuationDate+".pdf";
+  const filename=reportFilename(portfolio.reportMode,portfolio.valuationDate);
   await sql.query([
    "INSERT INTO public.v3_report_snapshots",
    "(id,portfolio_id,client_name,report_type,source_filename,valuation_date,filename,payload,profile_snapshot,pdf_bytes)",
@@ -67,7 +68,7 @@ export async function POST(request:Request){
   ].join(" "),[id,input.portfolioId,portfolio.clientName,portfolio.reportMode??"dossier",portfolio.sourceFilename,
    portfolio.valuationDate,filename,JSON.stringify(portfolio),JSON.stringify(funds.filter(f=>f.profile)),pdf.toString("base64")]);
   return NextResponse.json({report:{id,portfolioId:input.portfolioId,clientName:portfolio.clientName,
-   reportType:portfolio.reportMode??"dossier",filename,valuationDate:portfolio.valuationDate,
+   reportType:portfolio.reportMode??"dossier",filename,valuationDate:portfolio.valuationDate,createdAt:new Date().toISOString(),
    url:"/api/v3/reports/"+id}},{status:201,headers});
  }catch{
   console.error("[omega-v3-reports] Could not create immutable saved report.");

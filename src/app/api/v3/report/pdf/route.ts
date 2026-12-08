@@ -2,6 +2,7 @@ import {renderToBuffer} from "@react-pdf/renderer";
 import {auth,ADMIN_EMAIL,isLoginConfigured} from "@/auth";
 import {v3PortfolioSchema} from "@/lib/v3-portfolio";
 import V3PerformancePdf from "@/lib/pdf/v3-performance-report";
+import {reportFilename} from "@/lib/v3-report-formats";
 import {listV3FundEntries} from "@/lib/server/v3-fund-library";
 import {v2DatabaseGuard} from "@/lib/v2-investment-schema";
 
@@ -28,7 +29,7 @@ export async function POST(request:Request){
     const funds=await listV3FundEntries();
     const result=await renderToBuffer(V3PerformancePdf({portfolio,funds}));
     return new Response(new Uint8Array(result),{status:200,headers:{
-      ...headers,"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=\"Omega-Portfolio-Performance.pdf\"",
+      ...headers,"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+reportFilename(portfolio.reportMode,portfolio.valuationDate)+'"',
       "Content-Length":String(result.byteLength)
     }});
   }catch{

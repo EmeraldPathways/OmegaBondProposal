@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch} from "../src/lib/v3-fund-mapping";
+import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch,requiresHoldingMatch} from "../src/lib/v3-fund-mapping";
 import type {V3Holding} from "../src/lib/v3-portfolio";
 import type {FundEntry} from "../src/lib/v3-fund-profiles";
 
@@ -129,4 +129,11 @@ test("Currency, hedging and class suffixes are not removed as if they were workb
     const proposal=proposeFundMatch({provider:"Zurich",fundName:name},approved);
     assert.equal(proposal.fundId,null,name+" must not silently match the unsuffixed fund");
   }
+});
+
+test("Only unmatched or no-longer-available library fund IDs remain in matching queue",()=>{
+ assert.equal(requiresHoldingMatch(h,funds),true);
+ assert.equal(requiresHoldingMatch({...h,mappedFundId:"fund-1"},funds),false);
+ assert.equal(requiresHoldingMatch({...h,mappedFundId:"fund-2"},funds),false);
+ assert.equal(requiresHoldingMatch({...h,mappedFundId:"deleted"},funds),true);
 });

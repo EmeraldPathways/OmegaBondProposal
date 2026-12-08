@@ -48,7 +48,7 @@ test("Exact HTML fund editor fields and client report recall are wired into both
  const performance=source("src/components/v3-performance-workspace.tsx");
  assert.match(performance,/Save report to client/);
  assert.match(performance,/Saved client reports/);
- assert.match(performance,/Full Look-Through/);
+ assert.match(performance,/V3_REPORT_FORMATS\.map/);
 });
 test("Saved PDFs are immutable Neon snapshots with admin-only retrieval",()=>{
  const save=source("src/app/api/v3/reports/route.ts");
@@ -74,4 +74,16 @@ test("The V3 fund editor stylesheet is imported globally and its modal layout se
  assert.match(editor,/document\.body/);
  assert.match(css,/position:fixed;inset:0/);
  assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+});
+
+test("Matching queue hides every mapped holding, without removing its data from PDF or portfolios",()=>{
+ const ui=source("src/components/v3-performance-workspace.tsx");
+ const mapping=source("src/lib/v3-fund-mapping.ts");
+ assert.match(ui,/displayHoldings=portfolio\.holdings\.filter\(h=>requiresHoldingMatch\(h,approvedFunds\)\)/);
+ assert.match(ui,/All \{portfolio\.holdings\.length\} holdings are matched/);
+ assert.doesNotMatch(ui,/Show unmapped only/);
+ assert.doesNotMatch(ui,/onlyUnmapped/);
+ assert.match(mapping,/status==="unmapped"\|\|status==="missing-from-library"/);
+ assert.match(ui,/portfolioAnalysis\(portfolio\)/);
+ assert.match(ui,/computeLookThrough\(portfolio,approvedFunds\)/);
 });

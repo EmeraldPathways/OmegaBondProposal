@@ -5,8 +5,9 @@ import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,Upl
 
 import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
 import V3FundEditor from "@/components/v3-fund-editor";
-import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch} from "@/lib/v3-fund-mapping";
+import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch,requiresHoldingMatch} from "@/lib/v3-fund-mapping";
 import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
+import {V3_REPORT_FORMATS,reportFilename,type V3ReportMode} from "@/lib/v3-report-formats";
 
 const today=()=>{
   const date=new Date();
@@ -39,7 +40,6 @@ export default function V3PerformanceWorkspace(){
   const [uploading,setUploading]=useState(false);
   const [saving,setSaving]=useState(false);
   const [status,setStatus]=useState("");
-  const [onlyUnmapped,setOnlyUnmapped]=useState(false);
   const [pdfUrl,setPdfUrl]=useState<string|null>(null);
   const [pdfBusy,setPdfBusy]=useState(false);
   const urlRef=useRef<string|null>(null);
@@ -71,7 +71,7 @@ export default function V3PerformanceWorkspace(){
   const pendingProfiles=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled").length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
   const canPdf=portfolio.clientName.trim().length>0&&portfolio.holdings.length>0&&portfolio.policies.length>0&&Boolean(portfolio.valuationDate);
-  const displayHoldings=onlyUnmapped?portfolio.holdings.filter(h=>!h.mappedFundId):portfolio.holdings;
+  const displayHoldings=portfolio.holdings.filter(h=>requiresHoldingMatch(h,approvedFunds));
   useEffect(()=>{
     let active=true;
     fetch("/api/v3/portfolios",{credentials:"same-origin",cache:"no-store"})
@@ -241,7 +241,7 @@ export default function V3PerformanceWorkspace(){
   function download(){
     if(!pdfUrl)return;
     const a=document.createElement("a");
-    a.href=pdfUrl;a.download=(portfolio.reportMode==="performance"?"Omega-Performance.pdf":"Omega-Full-Dossier.pdf");
+    a.href=pdfUrl;a.download=reportFilename(portfolio.reportMode,portfolio.valuationDate);
     document.body.appendChild(a);a.click();a.remove();
   }
   return <section className="omega-v3">
@@ -274,9 +274,8 @@ export default function V3PerformanceWorkspace(){
           value={portfolio.valuationDate} onChange={e=>edit({valuationDate:e.target.value})}/></label>
         <label className="omega-v3-field"><span>Report format</span>
           <select className="form-input" value={portfolio.reportMode??"dossier"}
-            onChange={e=>edit({reportMode:e.target.value as "dossier"|"performance"})}>
-            <option value="dossier">Full Look-Through &amp; Performance Dossier (4 A4 pages)</option>
-            <option value="performance">Performance &amp; Holdings (2 A4 pages)</option>
+            onChange={e=>edit({reportMode:e.target.value as V3ReportMode})}>
+            {V3_REPORT_FORMATS.map(format=><option key={format.id} value={format.id}>{format.label}</option>)}
           </select></label>
         <label className="omega-v3-field"><span>Joint ownership treatment</span>
           <select className="form-input" value={portfolio.ownershipMode??"as-listed"}
@@ -315,7 +314,7 @@ export default function V3PerformanceWorkspace(){
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
       <div className="omega-v3-section-head"><div>
         <span className="eyebrow">03 · FUND MATCHING</span><h2>Fund matching &amp; verification</h2>
-        <p className="muted">Matches provider names and known workbook variants (S9/S12 codes, fund aliases and abbreviations). Uncertain suggestions always need your approval.</p>
+        <p className="muted">Only holdings requiring a fund match appear below. Matched holdings are retained in the portfolio and reports. Uncertain suggestions need approval.</p>
       </div><div className="omega-v3-mapping-tools">
         <span className={mappedCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {mappedCount} / {portfolio.holdings.length} mapped</span>
@@ -327,7 +326,6 @@ export default function V3PerformanceWorkspace(){
         {fundsLoaded&&reviewPending.length>0&&<button type="button" className="btn quiet" onClick={()=>setShowMatchReview(v=>!v)}>
           {showMatchReview?"Hide":"Review"} {reviewPending.length} suggestions
         </button>}
-        <label className="omega-v3-checkbox"><input type="checkbox" checked={onlyUnmapped} onChange={e=>setOnlyUnmapped(e.target.checked)}/> Show unmapped only</label>
         <button className="btn quiet" type="button" onClick={()=>{setFundEditorSelected(null);setFundEditorOpen(true);}}>
           <Plus size={15}/> Add fund
         </button>
@@ -350,7 +348,7 @@ export default function V3PerformanceWorkspace(){
         {pendingProfiles} matched holdings do not yet have fund allocation profiles. Matching can be saved independently;
         add factsheet allocations when you need the regional, sector and risk breakdown. No figures are invented.
       </p>}
-      <div className="table-scroll"><table className="data-table omega-v3-table">
+      {displayHoldings.length>0?<div className="table-scroll"><table className="data-table omega-v3-table">
         <thead><tr><th>Schedule fund</th><th>Provider</th><th>Policy</th><th>Owner</th><th>Holding value</th><th>Omega fund library</th><th>Status</th></tr></thead>
         <tbody>{displayHoldings.map(h=><tr key={h.id}>
           <td><b>{h.fundName}</b></td><td>{h.provider}</td><td>{h.policyNumber||"Unconfirmed"}</td>
@@ -384,8 +382,7 @@ export default function V3PerformanceWorkspace(){
             </button>}
           </td>
         </tr>)}
-        {!displayHoldings.length&&<tr><td colSpan={7}>All holdings are matched. Some funds may still need allocation profiles.</td></tr>}
-        </tbody></table></div>
+        </tbody></table></div>:<div className="omega-v3-mapping-complete" role="status"><CheckCircle2 size={16}/> All {portfolio.holdings.length} holdings are matched. No further matching is required.</div>}
     </section>}
     {portfolio.holdings.length>0&&<section className="panel padded omega-v3-section">
       <div className="omega-v3-section-head"><div>
@@ -489,7 +486,7 @@ export default function V3PerformanceWorkspace(){
         {!portfolio.id?<p className="muted">Save a client portfolio to start its report history.</p>:
           reports.length===0?<p className="muted">No reports saved for this client yet.</p>:
           <div className="omega-v3-report-list">{reports.map(report=><div key={report.id} className="omega-v3-report-row">
-            <div><strong>{report.reportType==="dossier"?"Full Dossier":"Performance Report"}</strong>
+            <div><strong>{V3_REPORT_FORMATS.find(format=>format.id===report.reportType)?.short??report.reportType}</strong>
               <small>{report.valuationDate+" · "+new Date(report.createdAt).toLocaleString("en-IE")}</small></div>
             <button type="button" className="btn quiet" onClick={()=>{if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
               setPdfUrl("/api/v3/reports/"+report.id);}}>Open saved PDF</button>

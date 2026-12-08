@@ -3,6 +3,7 @@ import {Document,Page,View,Text,Svg,Path,StyleSheet} from "@react-pdf/renderer";
 import {OMEGA_LOGO_PATHS} from "@/lib/branding/omega-logo-paths";
 import {type V3Portfolio,portfolioAnalysis} from "@/lib/v3-portfolio";
 import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
+import {reportFormat} from "@/lib/v3-report-formats";
 
 export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
 const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF",green:"#34744c"};
@@ -74,7 +75,7 @@ function Bars({name,value,portion}:{name:string;value:string;portion:number}){re
 function CaseMeta({portfolio}:{portfolio:V3Portfolio}){return <Text style={s.subtitle}>
  {"Prepared for "+portfolio.clientName+" · Valuation date "+portfolio.valuationDate+" · Source "+portfolio.sourceFilename}
  </Text>;}
-function PageOne({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
  const regionRows=x.regions.map(r=>({cells:[r.name,r.name.includes("Un-split")?"Un-split":"Fund profile",
@@ -85,7 +86,7 @@ function PageOne({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
  regionRows.push({cells:["Cash & Money Market","Asset mix","Fund liquidity",euros(x.cash),pct(x.cash,x.total)]});
  regionRows.push({cells:["Total Portfolio","All holdings",portfolio.clientName,euros(x.total),"100.00%"]});
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER" title="Where Your Money Is Invested"
+  <Head tag={tag} title="Where Your Money Is Invested"
     subtitle="Household look-through breakdown by region, sector, largest companies, risk profile and performance"/>
   <View style={s.meta}>
    <View style={s.metaRow}><Text style={s.metaLabel}>TOTAL PORTFOLIO VALUE</Text><Text style={s.metaValue}>{euros(x.total)}</Text>
@@ -109,10 +110,10 @@ function PageOne({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
   <Footer/>
  </Page>;
 }
-function PageTwo({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"/><CaseMeta portfolio={portfolio}/>
+  <Head tag={tag}/><CaseMeta portfolio={portfolio}/>
   <Section n="02" title="Look-Through Equity Sector Exposure (GICS Breakdown)"/>
   <Table headers={["GICS SECTOR / ASSET SLEEVE","EST. VALUE","% OF PORTFOLIO","% OF EQUITY"]}
     widths={["45%","18%","18%","19%"]}
@@ -130,7 +131,7 @@ function PageTwo({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
   <Footer/>
  </Page>;
 }
-function PageThree({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  const providerGroups=new Map<string,typeof x.rows>();
  for(const h of x.rows)providerGroups.set(h.provider,[...(providerGroups.get(h.provider)??[]),h]);
@@ -142,7 +143,7 @@ function PageThree({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
  }
  rows.push({cells:["Total Portfolio",String(x.rows.length)+" lines","","",x.weightedRisk?.toFixed(1)??"—",pct(x.equity,x.total),euros(x.equity),euros(x.total)],bold:true});
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"/><CaseMeta portfolio={portfolio}/>
+  <Head tag={tag}/><CaseMeta portfolio={portfolio}/>
   <Section n="04" title="Portfolio Risk Profile (1–7 Scale)"/>
   <View style={s.riskBox}>
    <Text style={s.riskPill}>WEIGHTED RISK: {x.weightedRisk?.toFixed(1)??"N/A"} / 7 {x.weightedRisk===null?"":"("+riskLabel(x.weightedRisk)+")"}</Text>
@@ -212,11 +213,75 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
   <Footer/>
  </Page>;
 }
+
+/** Sector-and-policy report page 1: the fund look-through GICS table, not a generic dossier extract. */
+function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const x=computeLookThrough(portfolio,funds);
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="OMEGA · SECTOR & POLICY REPORT" title="Equity Sector Allocation"
+   subtitle="GICS look-through across the client's mapped fund holdings"/>
+  <CaseMeta portfolio={portfolio}/>
+  <View style={s.strip}>
+   <Metric label="TOTAL PORTFOLIO" value={euros(x.total)}/>
+   <Metric label="COMPANY SHARES" value={euros(x.equity)}/>
+   <Metric label="BONDS / FIXED INCOME" value={euros(x.bonds)}/>
+   <Metric label="EQUITY % OF PORTFOLIO" value={pct(x.equity,x.total)}/>
+   <Metric label="MAPPED RISK (1–7)" value={x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)}/>
+  </View>
+  <Section n="01" title="GICS Sector Exposure"/>
+  <Table headers={["GICS EQUITY SECTOR","EST. EURO VALUE","% OF PORTFOLIO","% OF EQUITY"]}
+   widths={["45%","18%","18%","19%"]}
+   rows={[
+    ...x.sectors.map(r=>({cells:[r.name,euros(r.value),decimal(r.pct),decimal(r.equityPct)]})),
+    {cells:["Total Equity Sleeve",euros(x.equity),pct(x.equity,x.total),"100.00%"],bold:true},
+    {cells:["Non-Equity Investments",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"]},
+    {cells:["Total Portfolio",euros(x.total),"100.00%","—"],bold:true}
+   ]}/>
+  <Text style={s.note}>Sector percentages reflect the fund allocations saved in the Omega library, including labelled proxies and client-entered profiles. Sector exposure is not a forecast and should be checked against the fund factsheets.</Text>
+  <Text style={s.note}>The next page consolidates holdings by provider and policy, including risk ratings and equity values.</Text>
+  <Footer/>
+ </Page>;
+}
+/** Region-and-Top-10 report page 2: company concentration only, with evidence caveats. */
+function TopCompaniesPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const x=computeLookThrough(portfolio,funds);
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="OMEGA · REGION & TOP 10 REPORT" title="Largest Underlying Companies"
+   subtitle="Top-10 constituents named in the mapped fund profiles"/>
+  <CaseMeta portfolio={portfolio}/>
+  <View style={s.strip}>
+   <Metric label="PORTFOLIO TOTAL" value={euros(x.total)}/>
+   <Metric label="COMPANY SHARES" value={euros(x.equity)}/>
+   <Metric label="EQUITY ALLOCATION" value={pct(x.equity,x.total)}/>
+   <Metric label="TOP-10 NAMES" value={String(x.companies.length)}/>
+   <Metric label="PROFILE COVERAGE" value={pct(x.confirmed,x.total)}/>
+  </View>
+  <Section n="02" title="Largest Companies Identified in Your Funds"/>
+  <Table headers={["RANK","COMPANY","FUNDS HOLDING COMPANY","CONFIRMED EURO EXPOSURE"]}
+   widths={["8%","30%","42%","20%"]}
+   rows={x.companies.length?x.companies.map((r,i)=>({cells:[
+      i+1,r.name,r.funds.join(", "),r.value>0?euros(r.value)+"*":"Weight not supplied"
+   ]})):[{cells:["—","No constituents supplied","Add Top-10 companies to fund profiles","—"]}]}/>
+  <Text style={s.note}>Top-10 inclusion identifies an underlying holding, not an exact portfolio weight. Euro exposure is reported only when a source weight is available. The list is indicative: ranking by actual ownership cannot be established for funds without published security weights.</Text>
+  <Text style={s.note}>The region overview on the preceding page is based on the same saved allocations and holdings values.</Text>
+  <Footer/>
+ </Page>;
+}
 export default function V3PerformancePdf({portfolio,funds=[]}:V3ReportProps){
- return <Document author="Omega Financial Management" title={portfolio.reportMode==="performance"?"Omega Performance Report":"Omega Portfolio Look-Through and Performance Dossier"}>
- {portfolio.reportMode==="performance"?<>
+ const format=reportFormat(portfolio.reportMode);
+ return <Document author="Omega Financial Management" title={"Omega "+format.short+" Report"}>
+ {format.id==="performance"?<>
    <PerformancePage portfolio={portfolio} compact/>
    <PerformanceHoldings portfolio={portfolio} funds={funds}/>
+ </>:format.id==="combined"?<>
+   <PageOne portfolio={portfolio} funds={funds} tag="OMEGA · COMBINED LOOK-THROUGH REPORT"/>
+   <PageTwo portfolio={portfolio} funds={funds} tag="OMEGA · COMBINED LOOK-THROUGH REPORT"/>
+ </>:format.id==="sector_policy"?<>
+   <SectorSummaryPage portfolio={portfolio} funds={funds}/>
+   <PageThree portfolio={portfolio} funds={funds} tag="OMEGA · SECTOR & POLICY REPORT"/>
+ </>:format.id==="region_top10"?<>
+   <PageOne portfolio={portfolio} funds={funds} tag="OMEGA · REGION & TOP 10 REPORT"/>
+   <TopCompaniesPage portfolio={portfolio} funds={funds}/>
  </>:<>
    <PageOne portfolio={portfolio} funds={funds}/>
    <PageTwo portfolio={portfolio} funds={funds}/>

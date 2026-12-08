@@ -1,0 +1,59 @@
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import {renderToBuffer} from "@react-pdf/renderer";
+import {V3_REPORT_FORMATS,reportFormat,reportFilename} from "../src/lib/v3-report-formats";
+import {v3PortfolioSchema,type V3Portfolio} from "../src/lib/v3-portfolio";
+import V3PerformancePdf from "../src/lib/pdf/v3-performance-report";
+
+const providers=["Aviva","Zurich","New Ireland","Standard Life"];
+const portfolio:V3Portfolio={
+ clientName:"Illustrative Client",valuationDate:"2026-12-08",sourceFilename:"Example-Portfolio.xlsx",
+ ownershipMode:"as-listed",consolidation:"policy_fund",
+ holdings:Array.from({length:29},(_,i)=>({
+   id:"hold-"+i,provider:providers[i%4],owner:"Illustrative Client",
+   policyNumber:"POL-"+String(i%11).padStart(3,"0"),fundName:"Example Fund "+String(i+1),
+   value:10000+i,mappedFundId:null
+ })),
+ policies:Array.from({length:11},(_,i)=>({
+   id:"policy-"+i,provider:providers[i%4],owner:"Illustrative Client",
+   policyNumber:"POL-"+String(i).padStart(3,"0"),policyType:i%2?"PRSA":"ARF",
+   startDate:"2022-01-01",invested:20000,withdrawn:1000,currentValue:23000
+ }))
+};
+test("Exactly five Omega report formats have unique IDs, names, filenames and valid saved modes",()=>{
+ assert.equal(V3_REPORT_FORMATS.length,5);
+ assert.equal(new Set(V3_REPORT_FORMATS.map(f=>f.id)).size,5);
+ for(const format of V3_REPORT_FORMATS){
+   assert.ok(format.label.includes("A4 pages"));
+   assert.ok(reportFilename(format.id,"2026-12-08").startsWith("Omega-"));
+   assert.equal(v3PortfolioSchema.parse({...portfolio,reportMode:format.id}).reportMode,format.id);
+   assert.equal(reportFormat(format.id).short,format.short);
+ }
+ assert.equal(v3PortfolioSchema.parse({...portfolio,reportMode:undefined}).reportMode,undefined);
+ assert.equal(reportFormat(undefined).id,"dossier");
+});
+test("All five layouts render a distinct valid A4 PDF, including a 29-holding workbook",async()=>{
+ const outputs:string[]=[];
+ for(const format of V3_REPORT_FORMATS){
+   const buffer=await renderToBuffer(V3PerformancePdf({portfolio:{...portfolio,reportMode:format.id},funds:[]}));
+   assert.equal(buffer.subarray(0,5).toString("ascii"),"%PDF-",format.id+" PDF signature");
+   assert.ok(buffer.length>1500,format.id+" must include full body content");
+   const pages=buffer.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
+   assert.equal(pages.length,format.pages,format.id+" A4 page count");
+   outputs.push(buffer.toString("base64"));
+ }
+ assert.equal(new Set(outputs).size,5,"Each report format must produce a unique PDF, not the same layout under another label");
+});
+test("All five formats appear in the client dropdown, PDF renderer and saved-report API",()=>{
+ const ui=readFileSync(new URL("../src/components/v3-performance-workspace.tsx",import.meta.url),"utf8");
+ const pdf=readFileSync(new URL("../src/lib/pdf/v3-performance-report.tsx",import.meta.url),"utf8");
+ const archive=readFileSync(new URL("../src/app/api/v3/reports/route.ts",import.meta.url),"utf8");
+ assert.match(ui,/V3_REPORT_FORMATS\.map/);
+ assert.match(ui,/reportFilename/);
+ assert.match(pdf,/format\.id==="combined"/);
+ assert.match(pdf,/format\.id==="sector_policy"/);
+ assert.match(pdf,/format\.id==="region_top10"/);
+ assert.match(archive,/reportFilename/);
+ assert.match(archive,/sector_policy/);
+});
