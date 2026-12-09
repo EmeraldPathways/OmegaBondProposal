@@ -1,5 +1,5 @@
 import React from "react";
-import {Document,Page,View,Text,Svg,Path,StyleSheet} from "@react-pdf/renderer";
+import {Document,Page,View,Text,Svg,Path,Rect,StyleSheet} from "@react-pdf/renderer";
 import {OMEGA_LOGO_PATHS} from "@/lib/branding/omega-logo-paths";
 import {type V3Portfolio,portfolioAnalysis} from "@/lib/v3-portfolio";
 import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
@@ -8,14 +8,14 @@ import {reportFormat} from "@/lib/v3-report-formats";
 export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
 const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF",green:"#34744c"};
 const s=StyleSheet.create({
- page:{backgroundColor:C.white,paddingTop:33,paddingBottom:52,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:8,color:C.ink},
- banner:{backgroundColor:C.wine,borderRadius:3,height:43,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ page:{backgroundColor:C.white,paddingTop:38,paddingBottom:53,paddingHorizontal:40,fontFamily:"Helvetica",fontSize:9,color:C.ink},
+ banner:{backgroundColor:C.wine,borderRadius:7,height:50,paddingHorizontal:15,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
  bannerText:{fontSize:7,fontFamily:"Helvetica-Bold",color:"#FFFFFF",letterSpacing:.6},
- eyebrow:{color:C.gold,fontSize:7,letterSpacing:1.05,fontFamily:"Helvetica-Bold",marginTop:12},
- title:{fontFamily:"Helvetica-Bold",fontSize:16,color:C.wine,marginTop:7,marginBottom:4},
- subtitle:{color:C.muted,fontSize:8,lineHeight:1.35,marginBottom:7},
- sectionTitle:{color:C.ink,fontFamily:"Helvetica-Bold",fontSize:11.5,marginTop:3,marginBottom:7},
- sectionKicker:{color:C.wine,fontSize:7,marginTop:11,fontFamily:"Helvetica-Bold",letterSpacing:1},
+ eyebrow:{color:C.gold,fontSize:8,letterSpacing:1.4,fontFamily:"Helvetica-Bold",marginTop:12},
+ title:{fontFamily:"Times-Roman",fontSize:27,color:C.wine,marginTop:5,marginBottom:4},
+ subtitle:{color:C.muted,fontSize:9,lineHeight:1.45,marginBottom:7},
+ sectionTitle:{color:C.wine,fontFamily:"Times-Roman",fontSize:14.5,marginTop:3,marginBottom:7},
+ sectionKicker:{color:C.gold,fontSize:8,marginTop:11,fontFamily:"Helvetica-Bold",letterSpacing:1.4},
  meta:{borderWidth:.6,borderColor:C.border,marginTop:6,marginBottom:4},
  metaRow:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.3},
  metaLabel:{width:"24%",padding:5,backgroundColor:C.pale,color:C.wine,fontSize:6.9,fontFamily:"Helvetica-Bold"},
@@ -23,18 +23,18 @@ const s=StyleSheet.create({
  strip:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:8,marginBottom:5},
  metric:{width:"19%",borderWidth:.6,borderColor:C.border,backgroundColor:C.pale,borderRadius:4,padding:6,minHeight:48},
  metricLabel:{fontSize:6.4,color:C.muted,marginBottom:6},metricValue:{fontSize:10.1,color:C.wine,fontFamily:"Helvetica-Bold"},
- head:{flexDirection:"row",backgroundColor:C.wine,paddingVertical:5,paddingHorizontal:4,minHeight:18},
+ head:{flexDirection:"row",backgroundColor:"#F3F2EE",paddingVertical:5,paddingHorizontal:4,minHeight:18,borderBottomWidth:.7,borderBottomColor:C.border},
  row:{flexDirection:"row",borderBottomWidth:.35,borderBottomColor:C.border,paddingVertical:3.0,paddingHorizontal:4,minHeight:15},
  subtotal:{backgroundColor:"#F3F2EE",borderTopColor:C.border,borderTopWidth:.4,paddingVertical:4},
- tableHeadText:{color:C.white,fontFamily:"Helvetica-Bold",fontSize:6.3,lineHeight:1.2},
- cell:{color:C.ink,fontSize:6.35,lineHeight:1.22},
+ tableHeadText:{color:C.muted,fontFamily:"Helvetica-Bold",fontSize:7,lineHeight:1.2},
+ cell:{color:C.ink,fontSize:7.0,lineHeight:1.22},
  cellBold:{fontFamily:"Helvetica-Bold"},
- note:{fontSize:7,color:C.muted,lineHeight:1.4,marginTop:9},
+ note:{fontSize:7.8,color:C.muted,lineHeight:1.45,marginTop:9},
  callout:{backgroundColor:"#FAF4F2",borderLeftWidth:2,borderLeftColor:C.wine,padding:7,marginTop:9},
- riskBox:{flexDirection:"row",gap:12,borderWidth:.5,borderColor:C.border,backgroundColor:C.pale,padding:8,marginTop:8,borderRadius:3},
+ riskBox:{flexDirection:"row",gap:12,borderWidth:.7,borderColor:C.border,backgroundColor:"#FDFDFC",padding:8,marginTop:8,borderRadius:7},
  riskPill:{paddingVertical:4,paddingHorizontal:6,backgroundColor:"#EDECE8",borderRadius:3,fontSize:7},
- footer:{position:"absolute",left:36,right:36,bottom:23,flexDirection:"row",justifyContent:"space-between",borderTopWidth:.5,borderTopColor:C.border,paddingTop:7},
- footerText:{fontSize:6.8,color:C.muted},
+ footer:{position:"absolute",left:40,right:40,bottom:25,flexDirection:"row",justifyContent:"space-between",borderTopWidth:.5,borderTopColor:C.border,paddingTop:7},
+ footerText:{fontSize:7.1,color:C.muted},
  barOuter:{backgroundColor:"#E9EAEB",height:7,width:"100%",borderRadius:1,marginTop:2},
  barInner:{backgroundColor:C.wine,height:7,borderRadius:1},
   visualLabel:{fontSize:6.5,color:C.muted,fontFamily:"Helvetica-Bold"},
@@ -62,7 +62,8 @@ function Footer(){return <View style={s.footer} fixed>
  <Text style={s.footerText} render={({pageNumber,totalPages})=>String(pageNumber)+" / "+String(totalPages)}/>
 </View>;}
 function Head({tag,title,subtitle}:{tag:string;title?:string;subtitle?:string}){
- return <><View style={s.banner}><Logo/><Text style={s.bannerText}>{tag}</Text></View>
+ return <><View style={s.banner}><Logo/></View>
+ <Text style={s.eyebrow}>{tag}</Text>
  {title&&<Text style={s.title}>{title}</Text>}
  {subtitle&&<Text style={s.subtitle}>{subtitle}</Text>}</>;
 }
@@ -78,7 +79,7 @@ function Table({headers,widths,rows,barColumn,positiveColumns=[],dense=false}:{h
      ?<View key={i} style={{width:widths[i],paddingHorizontal:6,justifyContent:"center"}}>
        <View style={s.barOuter}><View style={[s.barInner,{width:Math.max(0,Math.min(100,r.barPct))+"%",backgroundColor:r.barColor??C.wine}]}/></View>
       </View>
-     :<Text key={i} style={[s.cell,r.bold?s.cellBold:{},
+     :<Text key={i} style={[s.cell,dense?{fontSize:6.8,lineHeight:1.16}:{},r.bold?s.cellBold:{},
        positiveColumns.includes(i)&&String(c).startsWith("+")?s.positive:{},
        {width:widths[i],textAlign:i===headers.length-1?"right":"left",paddingRight:i===headers.length-1?2:4}]}>{String(c)}</Text>)}
   </View>)}
@@ -90,9 +91,7 @@ function Bars({name,value,portion}:{name:string;value:string;portion:number}){re
  <View style={{width:"25%",paddingRight:10}}><View style={s.barOuter}><View style={[s.barInner,{width:String(Math.max(0,Math.min(100,portion)))+"%"}]}/></View></View>
  <Text style={[s.cell,{width:"45%",textAlign:"right"}]}>{value}</Text>
 </View>;}
-function CaseMeta({portfolio}:{portfolio:V3Portfolio}){return <Text style={s.subtitle}>
- {"Prepared for "+portfolio.clientName+" · Valuation date "+portfolio.valuationDate+" · Source "+portfolio.sourceFilename}
- </Text>;}
+
 function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
@@ -131,7 +130,7 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
 function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  return <Page size="A4" wrap style={s.page}>
-  <Head tag={tag}/><CaseMeta portfolio={portfolio}/>
+  <Head tag={tag}/>
   <Section n="02" title="Look-Through Equity Sector Exposure (GICS Breakdown)"/>
   <Table headers={["GICS SECTOR / ASSET SLEEVE","PORTFOLIO WEIGHT (0–100%)","EST. VALUE (€)","% OF PORTFOLIO","% OF EQUITY"]}
     widths={["31%","26%","17%","13%","13%"]} barColumn={1}
@@ -167,15 +166,21 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
  }
  rows.push({cells:["Total Portfolio",String(x.rows.length)+" lines","","",x.weightedRisk?.toFixed(1)??"—",pct(x.equity,x.total),euros(x.equity),euros(x.total)],bold:true});
  return <Page size="A4" wrap style={s.page}>
-  <Head tag={tag}/><CaseMeta portfolio={portfolio}/>
+  <Head tag={tag}/>
   <Section n="04" title="Portfolio Risk Profile (1–7 Scale)"/>
   <View style={s.riskBox} wrap={false}>
      <View style={{width:"39%"}}>
-       <Text style={s.visualLabel}>PORTFOLIO RISK METER (1–7): {x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text>
-       <View style={s.riskScale}>{Array.from({length:7},(_,i)=><View key={i}
-         style={[s.riskStep,x.weightedRisk!==null&&i+1===Math.round(x.weightedRisk)?s.riskStepActive:{}]}>
-         <Text style={[s.riskStepText,x.weightedRisk!==null&&i+1===Math.round(x.weightedRisk)?{color:C.white}:{}]}>{i+1}</Text>
-       </View>)}</View>
+       <View style={{width:119,alignItems:"center"}}>
+         <Text style={{fontFamily:"Helvetica-Bold",fontSize:7.3,color:C.wine,marginBottom:3}}>Risk Rating</Text>
+         <Svg width={116} height={25} viewBox="0 0 116 25">
+           {["#77777B","#3879B9","#727D34","#008B79","#703094","#B6602D","#E41E2B"].map((fill,i)=><React.Fragment key={i}>
+             <Rect x={i*16+2} y={3} width={14} height={18} fill={fill}/>
+             <Text x={i*16+9} y={15.5} textAnchor="middle" style={{fontSize:10.2,fontFamily:"Helvetica-Bold",fill:"#FFFFFF"}}>{i+1}</Text>
+           </React.Fragment>)}
+           {x.weightedRisk!==null?<Rect x={(Math.max(1,Math.min(7,Math.round(x.weightedRisk)))-1)*16+1} y={1} width={16} height={22} fill="none" stroke="#101010" strokeWidth={2.2}/>:null}
+         </Svg>
+       </View>
+       <Text style={{fontSize:7.3,color:C.muted,marginTop:3}}>Weighted portfolio risk: {x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text>
      </View>
      <View style={{width:"59%",flexDirection:"row",flexWrap:"wrap",gap:4}}>
        {([
@@ -202,7 +207,7 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
   <Head tag={compact?"PORTFOLIO PERFORMANCE REPORT":"PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}
     title={compact?"Portfolio Performance Review":undefined}
     subtitle={compact?"Product/provider results and policy performance, net of withdrawals":undefined}/>
-  <CaseMeta portfolio={portfolio}/>
+  
   <Section n={compact?"01":"07"} title="Performance by Product Group & Provider"/>
   <Table headers={["PRODUCT GROUP","SHARE OF NET GAIN","NET INVESTED","BALANCE","NET GAIN (€)","RETURN (%)"]}
     widths={["32%","20%","14%","13%","12%","9%"]} barColumn={1} positiveColumns={[4,5]}
@@ -238,7 +243,7 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
  const a=computeLookThrough(portfolio,funds),b=portfolioAnalysis(portfolio);
  return <Page size="A4" wrap style={s.page}>
   <Head tag="PORTFOLIO PERFORMANCE REPORT" title="Fund Holdings Schedule" subtitle="Consolidated holdings at the selected valuation date"/>
-  <CaseMeta portfolio={portfolio}/>
+  
   <View style={s.strip}>
    <Metric label="TOTAL HOLDINGS" value={euros(a.total)}/>
    <Metric label="POLICY BALANCES" value={euros(b.portfolioValue)}/>
@@ -262,7 +267,7 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
  return <Page size="A4" wrap style={s.page}>
   <Head tag="OMEGA · SECTOR & POLICY REPORT" title="Equity Sector Allocation"
    subtitle="GICS look-through across the client's mapped fund holdings"/>
-  <CaseMeta portfolio={portfolio}/>
+  
   <View style={s.strip}>
    <Metric label="TOTAL PORTFOLIO" value={euros(x.total)}/>
    <Metric label="COMPANY SHARES" value={euros(x.equity)}/>
@@ -294,7 +299,7 @@ function TopCompaniesPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEnt
  return <Page size="A4" wrap style={s.page}>
   <Head tag="OMEGA · REGION & TOP 10 REPORT" title="Largest Underlying Companies"
    subtitle="Top-10 constituents named in the mapped fund profiles"/>
-  <CaseMeta portfolio={portfolio}/>
+  
   <View style={s.strip}>
    <Metric label="PORTFOLIO TOTAL" value={euros(x.total)}/>
    <Metric label="COMPANY SHARES" value={euros(x.equity)}/>
