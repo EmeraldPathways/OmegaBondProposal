@@ -8,14 +8,14 @@ import {reportFormat} from "@/lib/v3-report-formats";
 export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
 const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF",green:"#34744c"};
 const s=StyleSheet.create({
- page:{backgroundColor:C.white,paddingTop:38,paddingBottom:53,paddingHorizontal:40,fontFamily:"Helvetica",fontSize:9,color:C.ink},
- banner:{backgroundColor:C.wine,borderRadius:7,height:50,paddingHorizontal:15,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ page:{backgroundColor:C.white,paddingTop:33,paddingBottom:52,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:9,color:C.ink},
+ banner:{backgroundColor:C.wine,borderRadius:7,height:43,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
  bannerText:{fontSize:7,fontFamily:"Helvetica-Bold",color:"#FFFFFF",letterSpacing:.6},
- eyebrow:{color:C.gold,fontSize:8,letterSpacing:1.4,fontFamily:"Helvetica-Bold",marginTop:12},
- title:{fontFamily:"Times-Roman",fontSize:27,color:C.wine,marginTop:5,marginBottom:4},
- subtitle:{color:C.muted,fontSize:9,lineHeight:1.45,marginBottom:7},
- sectionTitle:{color:C.wine,fontFamily:"Times-Roman",fontSize:14.5,marginTop:3,marginBottom:7},
- sectionKicker:{color:C.gold,fontSize:8,marginTop:11,fontFamily:"Helvetica-Bold",letterSpacing:1.4},
+ eyebrow:{color:C.gold,fontSize:8,letterSpacing:1.4,fontFamily:"Helvetica-Bold",marginTop:5},
+ title:{fontFamily:"Times-Roman",fontSize:23,color:C.wine,marginTop:5,marginBottom:4},
+ subtitle:{color:C.muted,fontSize:8,lineHeight:1.35,marginBottom:6},
+ sectionTitle:{color:C.wine,fontFamily:"Times-Roman",fontSize:14.5,marginTop:2,marginBottom:5},
+ sectionKicker:{color:C.gold,fontSize:8,marginTop:7,fontFamily:"Helvetica-Bold",letterSpacing:1.4},
  meta:{borderWidth:.6,borderColor:C.border,marginTop:6,marginBottom:4},
  metaRow:{flexDirection:"row",borderBottomColor:C.border,borderBottomWidth:.3},
  metaLabel:{width:"24%",padding:5,backgroundColor:C.pale,color:C.wine,fontSize:6.9,fontFamily:"Helvetica-Bold"},
@@ -26,14 +26,14 @@ const s=StyleSheet.create({
  head:{flexDirection:"row",backgroundColor:"#F3F2EE",paddingVertical:5,paddingHorizontal:4,minHeight:18,borderBottomWidth:.7,borderBottomColor:C.border},
  row:{flexDirection:"row",borderBottomWidth:.35,borderBottomColor:C.border,paddingVertical:3.0,paddingHorizontal:4,minHeight:15},
  subtotal:{backgroundColor:"#F3F2EE",borderTopColor:C.border,borderTopWidth:.4,paddingVertical:4},
- tableHeadText:{color:C.muted,fontFamily:"Helvetica-Bold",fontSize:7,lineHeight:1.2},
- cell:{color:C.ink,fontSize:7.0,lineHeight:1.22},
+ tableHeadText:{color:C.muted,fontFamily:"Helvetica-Bold",fontSize:6.5,lineHeight:1.2},
+ cell:{color:C.ink,fontSize:6.35,lineHeight:1.22},
  cellBold:{fontFamily:"Helvetica-Bold"},
- note:{fontSize:7.8,color:C.muted,lineHeight:1.45,marginTop:9},
+ note:{fontSize:7.1,color:C.muted,lineHeight:1.4,marginTop:7},
  callout:{backgroundColor:"#FAF4F2",borderLeftWidth:2,borderLeftColor:C.wine,padding:7,marginTop:9},
  riskBox:{flexDirection:"row",gap:12,borderWidth:.7,borderColor:C.border,backgroundColor:"#FDFDFC",padding:8,marginTop:8,borderRadius:7},
  riskPill:{paddingVertical:4,paddingHorizontal:6,backgroundColor:"#EDECE8",borderRadius:3,fontSize:7},
- footer:{position:"absolute",left:40,right:40,bottom:25,flexDirection:"row",justifyContent:"space-between",borderTopWidth:.5,borderTopColor:C.border,paddingTop:7},
+ footer:{position:"absolute",left:36,right:36,bottom:23,flexDirection:"row",justifyContent:"space-between",borderTopWidth:.5,borderTopColor:C.border,paddingTop:7},
  footerText:{fontSize:7.1,color:C.muted},
  barOuter:{backgroundColor:"#E9EAEB",height:7,width:"100%",borderRadius:1,marginTop:2},
  barInner:{backgroundColor:C.wine,height:7,borderRadius:1},
@@ -79,7 +79,7 @@ function Table({headers,widths,rows,barColumn,positiveColumns=[],dense=false}:{h
      ?<View key={i} style={{width:widths[i],paddingHorizontal:6,justifyContent:"center"}}>
        <View style={s.barOuter}><View style={[s.barInner,{width:Math.max(0,Math.min(100,r.barPct))+"%",backgroundColor:r.barColor??C.wine}]}/></View>
       </View>
-     :<Text key={i} style={[s.cell,dense?{fontSize:6.8,lineHeight:1.16}:{},r.bold?s.cellBold:{},
+     :<Text key={i} style={[s.cell,dense?{fontSize:6.35,lineHeight:1.16}:{},r.bold?s.cellBold:{},
        positiveColumns.includes(i)&&String(c).startsWith("+")?s.positive:{},
        {width:widths[i],textAlign:i===headers.length-1?"right":"left",paddingRight:i===headers.length-1?2:4}]}>{String(c)}</Text>)}
   </View>)}
@@ -252,7 +252,7 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
   </View>
   <Table headers={["PROVIDER","POLICY","FUND NAME","OWNER","RISK","EQUITY %","VALUE"]}
     widths={["14%","14%","29%","13%","7%","10%","13%"]}
-    rows={a.rows.map(h=>({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,h.risk??"—",
+    dense rows={a.rows.map(h=>({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,h.risk??"—",
       h.profile?decimal(h.equityPct):"—",euros(h.value)]}))}/>
   {Math.abs(a.total-b.portfolioValue)>.02&&<View style={s.callout}>
     <Text style={s.note}>Reconciliation requires review: fund holdings total differs from policy balances by {euros(a.total-b.portfolioValue)}.</Text>

@@ -64,8 +64,13 @@ test("The Omega PDF matches the visual language of the four-page reference and p
  assert.match(pdf,/backgroundColor:C\.wine/,"maroon branded banner and headers");
  assert.match(pdf,/barColumn=\{1\}/,"in-cell horizontal percentage charts");
  assert.match(pdf,/barPct:r\.pct/,"GICS bars based on real fund allocations");
- assert.match(pdf,/PORTFOLIO RISK METER \(1–7\)/,"seven-step risk meter");
- assert.match(pdf,/Array\.from\(\{length:7\}/,"all seven risk segments appear");
+ assert.match(pdf,/>Risk Rating<\/Text>/,"proposal-style risk rating label");
+ assert.match(pdf,/#77777B.*#3879B9.*#727D34.*#008B79.*#703094.*#B6602D.*#E41E2B/,"all seven proposal risk colors");
+ assert.match(pdf,/stroke="#101010"/,"selected risk outlined in black");
+ assert.match(pdf,/Weighted portfolio risk:/,"exact weighted rating preserved");
+ assert.match(pdf,/title:\{fontFamily:"Times-Roman"/);
+ assert.match(pdf,/sectionTitle:\{color:C\.wine,fontFamily:"Times-Roman"/);
+ assert.doesNotMatch(pdf,/Prepared for "\+portfolio\.clientName/,"no repeating client/source metadata");
  assert.match(pdf,/barColor:C\.green/,"product/provider gain bars use the reference green");
  const groupStart=pdf.indexOf('title="Performance by Product Group & Provider"');
  const policyStart=pdf.indexOf('title="Cumulative Policy Performance (Net of Withdrawals)"');
