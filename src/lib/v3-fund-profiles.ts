@@ -120,7 +120,7 @@ const sectorFields=[
 export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
  const profiles=new Map(funds.filter(f=>f.profile).map(f=>[f.id,f.profile!] as const));
  const regions=regionFields.map(([name,field])=>({name,field,value:0,contributors:new Map<string,number>()}));
- const sectors=sectorFields.map(([name,field])=>({name,field,value:0}));
+ const sectors:Array<{name:string;field:string;value:number}>=sectorFields.map(([name,field])=>({name,field,value:0}));
  const top=new Map<string,{name:string,value:number,pool:number,funds:Set<string>}>();
  const riskBands={low:0,lowMed:0,medium:0,medHigh:0,high:0};
  let total=0,equity=0,bonds=0,property=0,alts=0,cash=0,unclassified=0,unclassifiedSector=0,confirmed=0,unsplit=0,rated=0,riskSum=0;

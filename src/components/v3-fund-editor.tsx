@@ -113,13 +113,14 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
           <label><span>Provider</span><input ref={firstInput} placeholder="e.g. Irish Life" value={form.Provider} onChange={e=>update("Provider",e.target.value)}/></label>
           <label><span>Fund Name (Clean Name)</span><input placeholder="e.g. MAPS 4" value={form.Fund_Name} onChange={e=>update("Fund_Name",e.target.value)}/></label>
           <label><span>Factsheet Date</span><input placeholder="31/10/2026" value={form.Factsheet_Date} onChange={e=>update("Factsheet_Date",e.target.value)}/></label>
-          <label><span>Risk Rating (1–7)</span><select value={form.Risk_Rating} onChange={e=>update("Risk_Rating",Number(e.target.value))}>
+          <label><span>Risk Rating (1–7)</span><select value={form.Risk_Rating??""} onChange={e=>update("Risk_Rating",e.target.value?Number(e.target.value):null)}>
+            <option value="">Not disclosed</option>
             {risks.map((name,i)=><option key={i} value={i+1}>{i+1+" — "+name}</option>)}
           </select></label>
         </div>
         <div className="omega-fund-fields omega-fund-basis-fields">
           <label><span>Asset Basis</span><select value={form.Asset_Basis} onChange={e=>update("Asset_Basis",e.target.value as FundProfile["Asset_Basis"])}>
-            {["Exact","Proxy","Client-Input"].map(x=><option key={x}>{x}</option>)}</select></label>
+            {["Exact","Proxy","Client-Input","Unsplit"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label><span>Region Basis</span><select value={form.Region_Basis} onChange={e=>update("Region_Basis",e.target.value as FundProfile["Region_Basis"])}>
             {["Exact","Unsplit","N/A"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label><span>GICS Basis</span><select value={form.GICS_Basis} onChange={e=>update("GICS_Basis",e.target.value as FundProfile["GICS_Basis"])}>
@@ -142,7 +143,7 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
               <button type="button" className="omega-fund-outline" onClick={()=>setForm(old=>normalizeProfile(old,group.keys))}>Normalize 100%</button>
             </div>
           </div>
-          <div className={"omega-fund-fields omega-fund-grid-"+(i===0?5:i===1?6:4)}>
+          <div className={"omega-fund-fields omega-fund-grid-"+(i===0?6:i===1?6:4)}>
             {fields.map(({key,label})=><label key={key}><span>{label} %</span>
               <input aria-label={label+" percentage"} type="number" step="0.1" min="0" max="100"
                 value={Number((form as unknown as Record<string,number>)[key]??0)}

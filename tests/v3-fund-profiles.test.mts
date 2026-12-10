@@ -63,3 +63,20 @@ test("No invented look-through when fund profile is absent",()=>{
  assert.equal(x.equity,0);
  assert.equal(x.companies.length,0);
 });
+
+test("Missing allocations and risk stay unknown, not safer assets or medium risk",()=>{
+ const raw={...fund,Risk_Rating:null,Equity_Pct:0,Bonds_Pct:0,Unclassified_Pct:100,Region_Basis:"Unsplit" as const,GICS_Basis:"N/A" as const};
+ const x=computeLookThrough(record,[{...entries[0],profile:raw}]);
+ assert.equal(sumProfile(raw,ASSET),100);
+ assert.equal(x.unclassified,100000);
+ assert.equal(x.equity,0);
+ assert.equal(x.bonds,0);
+ assert.equal(x.weightedRisk,null);
+ assert.equal(x.unrated,100000);
+});
+test("Undisclosed sector split becomes unclassified equity, not invented GICS weights",()=>{
+ const p={...fund,GICS_Basis:"N/A" as const,GICS_IT_Pct:0};
+ const x=computeLookThrough(record,[{...entries[0],profile:p}]);
+ assert.equal(x.sectors.find(s=>s.name==="Unclassified Equity Sectors")?.value,60000);
+ assert.equal(x.equity,60000);
+});

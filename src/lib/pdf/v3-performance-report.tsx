@@ -101,6 +101,7 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
  regionRows.push({cells:["Bonds / Fixed Income","Asset mix","Government and corporate bond sleeves",euros(x.bonds),pct(x.bonds,x.total)]});
  regionRows.push({cells:["Property, Alternatives & Other","Asset mix","Diversifying assets",euros(x.property+x.alts),pct(x.property+x.alts,x.total)]});
  regionRows.push({cells:["Cash & Money Market","Asset mix","Fund liquidity",euros(x.cash),pct(x.cash,x.total)]});
+  if(x.unclassified>.01)regionRows.push({cells:["Unclassified / Not Disclosed","Source unavailable","Allocation not verified",euros(x.unclassified),pct(x.unclassified,x.total)]});
  regionRows.push({cells:["Total Portfolio","All holdings",portfolio.clientName,euros(x.total),"100.00%"]});
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag} title="Where Your Money Is Invested"
@@ -114,16 +115,16 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
     <Text style={s.metaValue}>{x.weightedRisk===null?"Not available":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text></View>
    <View style={s.metaRow}><Text style={s.metaLabel}>FACTSHEET COVERAGE</Text>
     <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" confirmed / "+pct(x.unsplit,x.total)+" un-split"}</Text>
-    <Text style={s.metaLabel}>SHARES / SAFER ASSETS</Text>
-    <Text style={s.metaValue}>{pct(x.equity,x.total)+" / "+pct(x.nonEquity,x.total)}</Text></View>
+    <Text style={s.metaLabel}>SHARES / UNCLASSIFIED</Text>
+    <Text style={s.metaValue}>{pct(x.equity,x.total)+" / "+pct(x.unclassified,x.total)}</Text></View>
   </View>
   <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
   <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
-  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in company shares, and "+euros(x.nonEquity)+" ("+pct(x.nonEquity,x.total)+") in other assets.")}</Text></View>
+  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in company shares, "+euros(x.otherClassified)+" ("+pct(x.otherClassified,x.total)+") in other identified assets, and "+euros(x.unclassified)+" ("+pct(x.unclassified,x.total)+") unclassified.")}</Text></View>
   <Section n="01" title="Where Your Money Is Invested by Region & Asset Type"/>
   <Table headers={["REGION OR ASSET TYPE","DATA SOURCE","MAIN FUNDS CONTRIBUTING","VALUE (€)","% SHARE"]}
     widths={["24%","14%","40%","12%","10%"]} rows={regionRows}/>
-  {x.unsplit>0&&<Text style={s.note}>{pct(x.unsplit,x.total)} of the portfolio has un-split or unavailable fund profile information. These values have not been attributed to an unverified region.</Text>}
+  {x.unsplit>.01&&<Text style={s.note}>{pct(x.unsplit,x.total)} of the portfolio has un-split or unavailable fund profile information. These values have not been attributed to an unverified region.</Text>}
   <Footer/>
  </Page>;
 }
@@ -194,7 +195,7 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
   <Section n="05" title="Consolidated Holdings by Provider & Policy"/>
   <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ %","EQUITY (€)","TOTAL (€)"]}
     widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows} dense/>
-  <Text style={s.note}>Look-through percentages are calculated from the latest adviser-entered fund profiles and uploaded holdings values. Weighted risk is based on the mapped funds' risk ratings; it does not model diversification. Provider classifications and estimates should be reviewed before client use.</Text>
+  <Text style={s.note}>Look-through uses saved fund profiles and uploaded holdings. Unknown allocations are not safer assets. Weighted risk excludes {pct(x.unrated,x.total)} of assets without a verified rating and does not model diversification. Source classifications require adviser review.</Text>
   <Footer/>
  </Page>;
 }
@@ -283,7 +284,7 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
         barPct:r.pct,barColor:C.wine})),
       {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
         barPct:x.total?x.equity/x.total*100:0,bold:true,barColor:C.wine},
-      {cells:["Non-Equity Investments","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
+      {cells:["Non-Equity / Unclassified","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
         barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
       {cells:["Total Portfolio","",euros(x.total),"100.00%","100.00%"],
         barPct:100,bold:true,barColor:C.wine}

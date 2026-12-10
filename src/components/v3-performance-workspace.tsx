@@ -66,6 +66,10 @@ export default function V3PerformanceWorkspace(){
     (match.kind==="suggested"||match.kind==="ambiguous"));
   const profiledCount=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="ready").length;
   const pendingProfiles=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled").length;
+  const partialProfiles=portfolio.holdings.filter(h=>{
+    const p=approvedFunds.find(f=>f.id===h.mappedFundId)?.profile;
+    return p&&(Number(p.Unclassified_Pct??0)>.35||p.Region_Basis==="Unsplit"||p.GICS_Basis==="N/A"||p.Risk_Rating==null);
+  }).length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
   const canPdf=portfolio.clientName.trim().length>0&&portfolio.holdings.length>0&&portfolio.policies.length>0&&Boolean(portfolio.valuationDate);
   const displayHoldings=portfolio.holdings.filter(h=>requiresHoldingMatch(h,approvedFunds));
@@ -361,7 +365,7 @@ export default function V3PerformanceWorkspace(){
         <span className={mappedCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
           {mappedCount} / {portfolio.holdings.length} mapped</span>
         <span className={profiledCount===portfolio.holdings.length?"omega-v3-good":"omega-v3-warn"}>
-          {profiledCount} / {portfolio.holdings.length} allocation profiles ready</span>
+          {profiledCount} / {portfolio.holdings.length} allocation records · {partialProfiles} require source review</span>
         {fundsLoaded&&safePending.length>0&&<button type="button" className="btn primary" onClick={applySafeMatches}>
           <CheckCircle2 size={15}/> Auto-match {safePending.length} recognised funds
         </button>}
@@ -386,6 +390,7 @@ export default function V3PerformanceWorkspace(){
             Use {candidate.fundName}</button>)}</div>
         </div>)}</div>
       </div>}
+      {partialProfiles>0&&<p className="omega-v3-profile-note">{partialProfiles} mapped holdings have incomplete source allocations, sectors, regions or risk data. Unknown exposures are displayed explicitly, never counted as confirmed investment classes.</p>}
       {pendingProfiles>0&&<p className="omega-v3-profile-note">
         {pendingProfiles} matched holdings do not yet have fund allocation profiles. Matching can be saved independently;
         add factsheet allocations when you need the regional, sector and risk breakdown. No figures are invented.
