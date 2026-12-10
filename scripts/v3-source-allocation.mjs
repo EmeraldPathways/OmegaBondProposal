@@ -32,8 +32,9 @@ export function parseOmegaSourceAllocation(fund,sheet){
     ];return map.find(([r])=>r.test(s))?.[1]||null;
   }
   function region(s){
-    s=clean(s);
+    s=clean(s.replace(/u\.\s*k\./gi,"UK"));
     if(/north america|^us\b|^usa\b|united states|canadian equit|canada equities|^canada$/.test(s))return "Reg_NorthAmerica_Pct";
+    if(/^europe\s*\(ex euro ex uk\)/.test(s))return "Reg_OtherEurope_Pct";
     if(/\buk\b|united kingdom|british equit/.test(s))return "Reg_UK_Pct";
     if(/eurozone|\beuro\b|ireland|french|france|german|germany|netherlands|spanish|spain|italian|italy|belgium|portugal/.test(s))return "Reg_Eurozone_Pct";
     if(/other europe|european|^europe|swiss|sweden|denmark|norway/.test(s))return "Reg_OtherEurope_Pct";
@@ -45,7 +46,7 @@ export function parseOmegaSourceAllocation(fund,sheet){
     const legal=txt.lastIndexOf("Intended for distribution"),tail=txt.slice(legal>=0?legal:Math.max(0,txt.length-4000));
     const dist=tail.search(/(?:Asset Distribution|Geographic Distribution|Equity Sector|Sector Distribution)\s*\(/i);
     const all=read(dist>=0?tail.slice(0,dist):"");
-    const pivot=all.findIndex((r,i)=>i>0&&/^(north america|eurozone|japan|asia pacific|uk|europe|cash)$/i.test(r.label));
+    const pivot=all.findIndex((r,i)=>i>0&&/^(north america|eurozone|japan|asia pacific|uk|europe)$/i.test(r.label));
     assetRows=all.slice(0,pivot<0?all.length:pivot);
     regionRows=pivot>=0?all.slice(pivot):[];
     const match=txt.match(/Equity Sector Name Equity Sector Weight\s*([\s\S]*?)(?:\*Source|Top Holdings|Full Holdings)/i);
