@@ -1,6 +1,6 @@
 import rawProfiles from "@/data/omega-html-fund-profiles.json";
 import destinations from "@/data/omega-html-profile-mappings.json";
-import {fundProfileSchema,profileWarnings,type FundProfile} from "@/lib/v3-fund-profiles";
+import {ASSET,fundProfileSchema,sumProfile,type FundProfile} from "@/lib/v3-fund-profiles";
 
 /**
  * Original user-authored Omega_App_Clean(1).html DEFAULT_FUNDS source data.
@@ -22,8 +22,8 @@ export function htmlSeedEntries():HtmlSeedEntry[]{
   if(used.has(item.fund_id))throw Error("Duplicate target fund ID "+item.fund_id);
   used.add(item.fund_id);
   const profile=fundProfileSchema.parse({...record,Fund_Name:item.library_name});
-  const warnings=profileWarnings(profile);
-  if(warnings.length)throw Error(item.library_name+": "+warnings.join(" "));
+  if(Math.abs(sumProfile(profile,ASSET)-100)>.2)
+   throw Error(item.library_name+": Asset mix does not reconcile to 100%.");
   result.push({fundId:item.fund_id,provider:item.source_provider,name:item.library_name,
    sourceName:item.source_name,profile,isCustom:item.is_custom});
  }

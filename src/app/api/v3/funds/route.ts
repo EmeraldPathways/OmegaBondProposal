@@ -3,7 +3,7 @@ import {NextResponse} from "next/server";
 import {auth,ADMIN_EMAIL,isLoginConfigured} from "@/auth";
 import {getNeonSql} from "@/lib/server/neon";
 import {v2DatabaseGuard} from "@/lib/v2-investment-schema";
-import {fundProfileSchema} from "@/lib/v3-fund-profiles";
+import {fundProfileSchema,profileValidationErrors} from "@/lib/v3-fund-profiles";
 import {listV3FundEntries} from "@/lib/server/v3-fund-library";
 
 export const runtime="nodejs";
@@ -34,8 +34,15 @@ export async function POST(request:Request){
     profile=fundProfileSchema.parse(JSON.parse(body));
   }catch{return error("Enter valid fund details and percentages.",422);}
   const {id,version,...data}=profile;
+  const issues=profileValidationErrors(data);
+  if(issues.length)return error(issues.join(" ")+" Use Unclassified for undisclosed assets and Unsplit for undisclosed equity regions.",422);
   try{
     const sql=getNeonSql();
+    if(id){
+      const active=await sql.query("SELECT provider,name FROM public.fund_active_names WHERE fund_id=$1 LIMIT 1",[id]);
+      if(active.length&&(active[0].provider!==data.Provider||active[0].name!==data.Fund_Name))
+        return error("The provider and registered fund name cannot be changed for an active fund.",422);
+    }
     const payload=JSON.stringify(data);
     let rows;
     if(id&&version){

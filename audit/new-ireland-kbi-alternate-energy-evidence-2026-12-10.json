@@ -1,0 +1,21 @@
+{
+  "observed_on": "2026-12-10",
+  "registered_name": "New Ireland KBI Alternate Energy",
+  "registered_fund_id": "new-ireland-6df8e31c480b5765",
+  "identity_status": "Needs Review",
+  "official_risk_source": "https://www.newireland.ie/investments/our-funds/",
+  "source_observation": "New Ireland's current category 6 list includes Alternative Energy Fund and describes category 6 as High Risk, but the exact registered name KBI Alternate Energy does not appear on the list.",
+  "fund_centre_search_observation": "No class-specific official page has been verified for the exact registered name in this audit.",
+  "current_audit_branch_version": 2,
+  "current_risk_value": 6,
+  "current_risk_provenance": "Provider public fund-category listing",
+  "proposed_change": {
+    "Risk_Rating": null,
+    "remove_fields": [
+      "Risk_Rating_Source",
+      "Risk_Rating_Provenance",
+      "Risk_Rating_Verified_On"
+    ]
+  },
+  "decision": "Clear the numeric level 6 from this distinct register entry until an exact provider product or series match is found. Do not copy the Alternative Energy Fund rating based on name similarity. The asset allocation remains 100% Unclassified."
+}

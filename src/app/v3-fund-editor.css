@@ -16,6 +16,10 @@
 .omega-fund-fields{display:grid;gap:7px 9px}
 .omega-fund-head-fields{grid-template-columns:1fr 1.5fr .8fr .7fr}
 .omega-fund-basis-fields{grid-template-columns:1fr 1fr 1fr 2fr;margin-top:8px}
+.omega-fund-evidence-fields{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
+.omega-fund-evidence-wide{grid-column:span 2}
+.omega-fund-evidence-full{grid-column:1/-1}
+.omega-fund-evidence-fields textarea{min-height:44px;font-family:inherit;font-size:11px}
 .omega-fund-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .omega-fund-grid-6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .omega-fund-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -32,4 +36,4 @@
 .omega-fund-modal-bottom{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-height:32px}
 .omega-fund-message{margin-right:auto;max-width:70%;color:#671e27;font-size:11px}
 .omega-fund-modal-bottom .btn{font-size:11px;padding:9px 13px;font-weight:700}
-@media(max-width:760px){.omega-fund-modal{padding:12px}.omega-fund-modal-head{align-items:flex-start;flex-direction:column}.omega-fund-modal-head-actions{width:100%}.omega-fund-modal .omega-fund-existing{width:100%}.omega-fund-head-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-basis-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-grid-5,.omega-fund-grid-6,.omega-fund-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-section-title{align-items:flex-start}.omega-fund-paste-flex{flex-direction:column}.omega-fund-paste-flex .btn{width:100%}}
+@media(max-width:760px){.omega-fund-modal{padding:12px}.omega-fund-modal-head{align-items:flex-start;flex-direction:column}.omega-fund-modal-head-actions{width:100%}.omega-fund-modal .omega-fund-existing{width:100%}.omega-fund-head-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-basis-fields,.omega-fund-evidence-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-grid-5,.omega-fund-grid-6,.omega-fund-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.omega-fund-section-title{align-items:flex-start}.omega-fund-paste-flex{flex-direction:column}.omega-fund-paste-flex .btn{width:100%}}

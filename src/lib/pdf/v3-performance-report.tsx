@@ -49,6 +49,7 @@ const euros=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency
 const pct=(part:number,total:number)=>total>0?(part/total*100).toFixed(2)+"%":"0.00%";
 const decimal=(n:number)=>n.toFixed(2)+"%";
 const signed=(n:number)=>(n>=0?"+":"−")+euros(Math.abs(n));
+const riskCell=(value:string|undefined)=>value==="Unverified"?"Unv.":value??"—";
 const ret=(n:number|null)=>n===null?"Capital Recovered":(n>=0?"+":"")+n.toFixed(2)+"%";
 // The reference dossier is a concise summary: identify the leading contributing
 // funds, and disclose the remaining count instead of making a Top-10 row span pages.
@@ -85,6 +86,45 @@ function Table({headers,widths,rows,barColumn,positiveColumns=[],dense=false}:{h
   </View>)}
  </View>;
 }
+function FundClassificationEvidence({portfolio,funds,showProxies=true,showMandates=true,compact=false}:{portfolio:V3Portfolio;funds:FundEntry[];showProxies?:boolean;showMandates?:boolean;compact?:boolean}){
+ const byId=new Map(funds.map(f=>[f.id,f] as const));
+ const selected=[...new Set(portfolio.holdings.map(h=>h.mappedFundId).filter((id):id is string=>Boolean(id)))]
+  .map(id=>byId.get(id)).filter((f):f is FundEntry=>Boolean(f?.profile));
+ const proxies=showProxies?selected.filter(f=>f.profile!.Asset_Basis==="Proxy"||f.profile!.Asset_Basis==="Client-Input"):[];
+ const mandates=showMandates?selected.filter(f=>f.profile!.Mandate_Category||f.profile!.Mandate_Assets?.length):[];
+ const pctCell=(n:number|null|undefined)=>n==null?"—":Number(n).toFixed(1)+"%";
+ if(!proxies.length&&!mandates.length)return null;
+ return <View style={{marginTop:7}}>
+  {proxies.length>0&&<>
+   <Text style={s.sectionKicker}>FUND DATA BASIS</Text>
+   <Text style={s.sectionTitle}>Fund-Level Proxy Asset Allocations</Text>
+   {compact?proxies.map(f=>{const p=f.profile!;return <Text key={f.id} style={{fontSize:6.4,lineHeight:1.15,marginBottom:2}}>
+    {p.Fund_Name}: Equity {pctCell(p.Equity_Pct)}; Bonds {pctCell(p.Bonds_Pct)}; Property {pctCell(p.Property_Pct)}; Alternatives {pctCell(p.Alts_Pct)}; Cash {pctCell(p.Cash_Pct)}; Other {pctCell(p.Other_Pct)}; Unclassified {pctCell(p.Unclassified_Pct)}. {p.Asset_Basis==="Proxy"?"Proxy":"Client input"}{p.Allocation_As_Of?" · "+p.Allocation_As_Of:" · date unavailable"}.
+   </Text>;}) : <Table dense headers={["FUND","EQUITY","BONDS","PROPERTY","ALTS","CASH","OTHER","UNKNOWN","BASIS / AS OF"]}
+    widths={["20%","8%","8%","8%","8%","8%","8%","8%","24%"]}
+    rows={proxies.map(f=>{const p=f.profile!;return {cells:[p.Fund_Name,
+      pctCell(p.Equity_Pct),pctCell(p.Bonds_Pct),pctCell(p.Property_Pct),pctCell(p.Alts_Pct),
+      pctCell(p.Cash_Pct),pctCell(p.Other_Pct),pctCell(p.Unclassified_Pct),
+      (p.Asset_Basis==="Proxy"?"Proxy":"Client input")+" · "+(p.Allocation_As_Of||"date unavailable")]};})}/>}
+   <Text style={s.note}>Percentages are of each fund, not the portfolio. Proxy and client-input figures are excluded from sourced look-through totals. Source-category mapping and class caveats are recorded in the fund profile.</Text>
+  </>}
+  {mandates.length>0&&<>
+   <Text style={s.sectionKicker}>QUALITATIVE CLASSIFICATION</Text>
+   <Text style={s.sectionTitle}>Mandate Disclosed; Numeric Mix Unavailable</Text>
+   {compact?mandates.map(f=>{const p=f.profile!;let source="official source";try{if(p.Mandate_Source)source=new URL(p.Mandate_Source).hostname.replace(/^www\./,"");}catch{}
+    return <Text key={f.id} style={{fontSize:6.4,lineHeight:1.2,marginBottom:2}}>
+     {p.Fund_Name}: {p.Mandate_Category||"mandate not stated"}; underlying assets: {(p.Mandate_Assets??[]).join(", ")||"not stated"}. Numeric weights not disclosed; unclassified {pctCell(p.Unclassified_Pct)}. Source: {source}{p.Mandate_As_Of?" · "+p.Mandate_As_Of:""}.
+    </Text>;}) : <>
+   <Table dense headers={["FUND","MANDATE","DISCLOSED UNDERLYING ASSET TYPES","QUANTITATIVE STATUS"]}
+    widths={["23%","26%","31%","20%"]}
+    rows={mandates.map(f=>{const p=f.profile!;return {cells:[p.Fund_Name,p.Mandate_Category||"Mandate not stated",
+      (p.Mandate_Assets??[]).join(", ")||"Not stated",
+      p.Unclassified_Pct==null?"Not quantified":pctCell(p.Unclassified_Pct)+" unclassified"]};})}/>
+   {mandates.map(f=><Text key={f.id} style={s.note}>{f.profile!.Mandate_As_Of?"Mandate source date: "+f.profile!.Mandate_As_Of+". ":""}Source: {f.profile!.Mandate_Source||"not recorded"}. {f.profile!.Mandate_Notes||"No numeric asset allocation is inferred from this mandate."}</Text>)}
+   </>}
+  </>}
+ </View>;
+}
 function Metric({label,value,positive=false}:{label:string;value:string;positive?:boolean}){return <View style={s.metric}><Text style={s.metricLabel}>{label}</Text><Text style={[s.metricValue,positive?{color:C.green}:{}]}>{value}</Text></View>;}
 function Bars({name,value,portion}:{name:string;value:string;portion:number}){return <View style={[s.row,{minHeight:16}]} wrap={false}>
  <Text style={[s.cell,{width:"30%"}]}>{name}</Text>
@@ -97,34 +137,38 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
  const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
  const regionRows=x.regions.map(r=>({cells:[r.name,r.name.includes("Un-split")?"Un-split":"Fund profile",
    r.funds.map(f=>f.name+" ("+euros(f.value)+")").join(", "),euros(r.value),pct(r.value,x.total)]}));
- regionRows.push({cells:["Total Company Shares","Equity sleeves","Global equity exposure",euros(x.equity),pct(x.equity,x.total)]});
+ if(x.unclassifiedRegion>.01)regionRows.push({cells:["Equity Region Not Disclosed","Unsplit / partial","Region of identified shares unknown",euros(x.unclassifiedRegion),pct(x.unclassifiedRegion,x.total)]});
+ regionRows.push({cells:["Total Sourced Equity","Equity sleeves","Published asset classification",euros(x.equity),pct(x.equity,x.total)]});
  regionRows.push({cells:["Bonds / Fixed Income","Asset mix","Government and corporate bond sleeves",euros(x.bonds),pct(x.bonds,x.total)]});
- regionRows.push({cells:["Property, Alternatives & Other","Asset mix","Diversifying assets",euros(x.property+x.alts),pct(x.property+x.alts,x.total)]});
+ regionRows.push({cells:["Property & Alternatives","Asset mix","Published classification",euros(x.property+x.alts),pct(x.property+x.alts,x.total)]});
  regionRows.push({cells:["Cash & Money Market","Asset mix","Fund liquidity",euros(x.cash),pct(x.cash,x.total)]});
+ if(x.other>.01)regionRows.push({cells:["Other (Published)","Asset mix","Issuer disclosed Other; constituents unspecified",euros(x.other),pct(x.other,x.total)]});
+ if(x.proxyAsset>.01)regionRows.push({cells:["Proxy / Client-Input Allocation","Proxy or client input","Excluded from sourced look-through totals",euros(x.proxyAsset),pct(x.proxyAsset,x.total)]});
   if(x.unclassified>.01)regionRows.push({cells:["Unclassified / Not Disclosed","Source unavailable","Allocation not verified",euros(x.unclassified),pct(x.unclassified,x.total)]});
  regionRows.push({cells:["Total Portfolio","All holdings",portfolio.clientName,euros(x.total),"100.00%"]});
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag} title="Where Your Money Is Invested"
-    subtitle="Household look-through breakdown by region, sector, largest companies, risk profile and performance"/>
+    subtitle="Household look-through breakdown by region, sector, disclosed holdings, risk profile and performance"/>
   <View style={s.meta}>
    <View style={s.metaRow}><Text style={s.metaLabel}>TOTAL PORTFOLIO VALUE</Text><Text style={s.metaValue}>{euros(x.total)}</Text>
     <Text style={s.metaLabel}>PREPARED FOR</Text><Text style={s.metaValue}>{portfolio.clientName}</Text></View>
    <View style={s.metaRow}><Text style={s.metaLabel}>PROVIDERS & PLANS</Text>
     <Text style={s.metaValue}>{x.providers+" Providers · "+x.policies+" Policies · "+x.funds+" Funds"}</Text>
-    <Text style={s.metaLabel}>WEIGHTED RISK (1–7)</Text>
-    <Text style={s.metaValue}>{x.weightedRisk===null?"Not available":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text></View>
-   <View style={s.metaRow}><Text style={s.metaLabel}>FACTSHEET COVERAGE</Text>
-    <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" confirmed / "+pct(x.unsplit,x.total)+" un-split"}</Text>
+    <Text style={s.metaLabel}>WEIGHTED VERIFIED RISK (1–7)</Text>
+    <Text style={s.metaValue}>{x.weightedRisk===null?"Not available":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+"); "+pct(x.rated,x.total)+" verified numeric"}</Text></View>
+   <View style={s.metaRow}><Text style={s.metaLabel}>ASSET / REGION PROFILE</Text>
+    <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" classified / "+pct(x.unsplit,x.total)+" un-split"}</Text>
     <Text style={s.metaLabel}>SHARES / UNCLASSIFIED</Text>
-    <Text style={s.metaValue}>{pct(x.equity,x.total)+" / "+pct(x.unclassified,x.total)}</Text></View>
+    <Text style={s.metaValue}>{pct(x.equity,x.total)+" sourced / "+pct(x.proxyAsset,x.total)+" proxy / "+pct(x.unclassified,x.total)+" unclassified"}</Text></View>
   </View>
   <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
   <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
-  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in company shares, "+euros(x.otherClassified)+" ("+pct(x.otherClassified,x.total)+") in other identified assets, and "+euros(x.unclassified)+" ("+pct(x.unclassified,x.total)+") unclassified.")}</Text></View>
+  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in sourced company shares, "+euros(x.otherClassified)+" ("+pct(x.otherClassified,x.total)+") in other sourced assets, "+euros(x.proxyAsset)+" ("+pct(x.proxyAsset,x.total)+") in proxy or client-input allocations, and "+euros(x.unclassified)+" ("+pct(x.unclassified,x.total)+") unclassified.")}</Text></View>
   <Section n="01" title="Where Your Money Is Invested by Region & Asset Type"/>
   <Table headers={["REGION OR ASSET TYPE","DATA SOURCE","MAIN FUNDS CONTRIBUTING","VALUE (€)","% SHARE"]}
     widths={["24%","14%","40%","12%","10%"]} rows={regionRows}/>
-  {x.unsplit>.01&&<Text style={s.note}>{pct(x.unsplit,x.total)} of the portfolio has un-split or unavailable fund profile information. These values have not been attributed to an unverified region.</Text>}
+  <FundClassificationEvidence portfolio={portfolio} funds={funds} showProxies={false} compact/>
+  {x.unsplit>.01&&<Text style={s.note}>{pct(x.unsplit,x.total)} of the portfolio has proxy, client-input, un-split or unavailable fund profile information. These values are excluded from sourced asset, regional and sector totals. Published asset splits within 0.2 percentage points of 100% are proportionally normalised for euro calculations to offset source rounding.</Text>}
   <Footer/>
  </Page>;
 }
@@ -140,18 +184,21 @@ function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
         barPct:r.pct,barColor:C.wine})),
       {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
         barPct:x.total?x.equity/x.total*100:0,barColor:C.wine,bold:true},
-      {cells:["Non-Equity (Bonds, Property/Alts, Cash)","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
-        barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
+      {cells:["Identified Non-Equity & Published Other","",euros(x.otherClassified),pct(x.otherClassified,x.total),"—"],
+        barPct:x.total?x.otherClassified/x.total*100:0,barColor:"#647080"},
+      ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","",euros(x.proxyAsset),pct(x.proxyAsset,x.total),"—"],barPct:x.total?x.proxyAsset/x.total*100:0,barColor:"#B38B3C"}]:[]),
+      ...(x.unclassified>.01?[{cells:["Unclassified Assets","",euros(x.unclassified),pct(x.unclassified,x.total),"—"],barPct:x.total?x.unclassified/x.total*100:0,barColor:"#888888"}]:[]),
       {cells:["Total Portfolio Allocation","",euros(x.total),"100.00%","100.00%"],
         barPct:100,barColor:C.wine,bold:true}
     ]}/>
-  <Section n="03" title="The 10 Largest Companies You Own"/>
-  <Table headers={["RANK","COMPANY NAME","FUNDS HOLDING THIS COMPANY","CONFIRMED VALUE"]}
+  <Section n="03" title="Underlying Holdings Identified in Funds"/>
+  <Table headers={["RANK","HOLDING NAME","FUNDS HOLDING THIS SECURITY","CONFIRMED VALUE"]}
     widths={["7%","30%","45%","18%"]}
-    rows={x.companies.length?x.companies.map((r,i)=>({cells:[i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value)+" + Top-10*":"Top-10 Holding*"]}))
-      :[{cells:["—","Company holdings not provided","Enter Top-10 holdings in Fund Library","—"]}]}/>
-  <Text style={s.note}>* Exact euro exposures are shown only when published company weights have been supplied; a Top-10 company name without a weight identifies an underlying holding but does not establish an exact portfolio exposure.</Text>
-  <Text style={s.note}>GICS data is based on the saved fund profiles. A proxy or client-input classification is displayed as supplied and should be checked against the relevant factsheet.</Text>
+    rows={x.companies.length?x.companies.map((r,i)=>({cells:[i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value)+"*":"Weight not supplied*"]}))
+      :[{cells:["—","Holdings not provided","Enter Top-10 holdings in Fund Library","—"]}]}/>
+  <Text style={s.note}>* Exact euro exposures require published security weights. Names without weights are alphabetical after the weighted names and do not establish a portfolio exposure ranking.</Text>
+  <Text style={s.note}>Only sourced equity GICS percentages are assigned to a named sector. Proxy and client-input asset allocations are itemized separately and excluded from sourced asset, regional and sector totals. Proxy and client-input sector splits remain unclassified pending source review.</Text>
+  <FundClassificationEvidence portfolio={portfolio} funds={funds} showMandates={false}/>
   <Footer/>
  </Page>;
 }
@@ -161,18 +208,24 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
  for(const h of x.rows)providerGroups.set(h.provider,[...(providerGroups.get(h.provider)??[]),h]);
  const rows:{cells:(string|number)[];bold?:boolean}[]=[];
  for(const [provider,items] of [...providerGroups].sort((a,b)=>a[0].localeCompare(b[0]))){
-  for(const h of items)rows.push({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,h.risk??"—",h.profile?decimal(h.equityPct):"—",euros(h.equityValue),euros(h.value)]});
+  for(const h of items){
+   const proxy=h.profile?.Asset_Basis==="Proxy"||h.profile?.Asset_Basis==="Client-Input";
+   const equityBasis=proxy?(h.profile?.Asset_Basis==="Proxy"?"Proxy":"Client input"):
+    h.profile&&h.equityPct?decimal(h.equityPct):"—";
+   rows.push({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,riskCell(h.riskDisplay),
+    equityBasis,proxy||!h.equityPct?"—":euros(h.equityValue),euros(h.value)]});
+  }
   const amount=items.reduce((n,h)=>n+h.value,0),eq=items.reduce((n,h)=>n+h.equityValue,0);
   rows.push({cells:[provider+" subtotal",String(items.length)+" line(s)","","","",""+pct(eq,amount),euros(eq),euros(amount)],bold:true});
  }
  rows.push({cells:["Total Portfolio",String(x.rows.length)+" lines","","",x.weightedRisk?.toFixed(1)??"—",pct(x.equity,x.total),euros(x.equity),euros(x.total)],bold:true});
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag}/>
-  <Section n="04" title="Portfolio Risk Profile (1–7 Scale)"/>
+  <Section n="04" title="Portfolio Risk Profile (Verified 1–7 Ratings)"/>
   <View style={s.riskBox} wrap={false}>
      <View style={{width:"39%"}}>
        <View style={{width:119,alignItems:"center"}}>
-         <Text style={{fontFamily:"Helvetica-Bold",fontSize:7.3,color:C.wine,marginBottom:3}}>Risk Rating</Text>
+         <Text style={{fontFamily:"Helvetica-Bold",fontSize:7.3,color:C.wine,marginBottom:3}}>Verified Risk Rating</Text>
          <Svg width={116} height={25} viewBox="0 0 116 25">
            {["#77777B","#3879B9","#727D34","#008B79","#703094","#B6602D","#E41E2B"].map((fill,i)=><React.Fragment key={i}>
              <Rect x={i*16+2} y={3} width={14} height={18} fill={fill}/>
@@ -181,7 +234,7 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
            {x.weightedRisk!==null?<Rect x={(Math.max(1,Math.min(7,Math.round(x.weightedRisk)))-1)*16+1} y={1} width={16} height={22} fill="none" stroke="#101010" strokeWidth={2.2}/>:null}
          </Svg>
        </View>
-       <Text style={{fontSize:7.3,color:C.muted,marginTop:3}}>Weighted portfolio risk: {x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text>
+       <Text style={{fontSize:7.3,color:C.muted,marginTop:3}}>Weighted verified risk: {x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedRisk)+")"}</Text>
      </View>
      <View style={{width:"59%",flexDirection:"row",flexWrap:"wrap",gap:4}}>
        {([
@@ -193,9 +246,10 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
      </View>
   </View>
   <Section n="05" title="Consolidated Holdings by Provider & Policy"/>
-  <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ %","EQUITY (€)","TOTAL (€)"]}
+  <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ % / BASIS","SOURCED EQUITY (€)","TOTAL (€)"]}
     widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows} dense/>
-  <Text style={s.note}>Look-through uses saved fund profiles and uploaded holdings. Unknown allocations are not safer assets. Weighted risk excludes {pct(x.unrated,x.total)} of assets without a verified rating and does not model diversification. Source classifications require adviser review.</Text>
+  {tag.includes("SECTOR & POLICY")&&<FundClassificationEvidence portfolio={portfolio} funds={funds} compact/>}
+  <Text style={s.note}>Look-through uses saved fund profiles and uploaded holdings. Unknown allocations are not safer assets. Weighted risk excludes {pct(x.unrated,x.total)} of assets without a source-verified numeric 1–7 rating; unverified stored numbers and qualitative labels are not included. The rating does not model diversification.</Text>
   <Footer/>
  </Page>;
 }
@@ -208,7 +262,7 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
   <Head tag={compact?"PORTFOLIO PERFORMANCE REPORT":"PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}
     title={compact?"Portfolio Performance Review":undefined}
     subtitle={compact?"Product/provider results and policy performance, net of withdrawals":undefined}/>
-  
+
   <Section n={compact?"01":"07"} title="Performance by Product Group & Provider"/>
   <Table headers={["PRODUCT GROUP","SHARE OF NET GAIN","NET INVESTED","BALANCE","NET GAIN (€)","RETURN (%)"]}
     widths={["32%","20%","14%","13%","12%","9%"]} barColumn={1} positiveColumns={[4,5]}
@@ -244,17 +298,21 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
  const a=computeLookThrough(portfolio,funds),b=portfolioAnalysis(portfolio);
  return <Page size="A4" wrap style={s.page}>
   <Head tag="PORTFOLIO PERFORMANCE REPORT" title="Fund Holdings Schedule" subtitle="Consolidated holdings at the selected valuation date"/>
-  
+
   <View style={s.strip}>
    <Metric label="TOTAL HOLDINGS" value={euros(a.total)}/>
    <Metric label="POLICY BALANCES" value={euros(b.portfolioValue)}/>
    <Metric label="DIFFERENCE" value={euros(a.total-b.portfolioValue)}/>
    <Metric label="MAPPED FUNDS" value={String(a.rows.filter(h=>h.profile).length)}/>
   </View>
-  <Table headers={["PROVIDER","POLICY","FUND NAME","OWNER","RISK","EQUITY %","VALUE"]}
+  <Table headers={["PROVIDER","POLICY","FUND NAME","OWNER","RISK","EQUITY % / BASIS","VALUE"]}
     widths={["14%","14%","29%","13%","7%","10%","13%"]}
-    dense rows={a.rows.map(h=>({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,h.risk??"—",
-      h.profile?decimal(h.equityPct):"—",euros(h.value)]}))}/>
+    dense rows={a.rows.map(h=>{const proxy=h.profile?.Asset_Basis==="Proxy"||h.profile?.Asset_Basis==="Client-Input";
+   const equityBasis=proxy?(h.profile?.Asset_Basis==="Proxy"?"Proxy":"Client input"):
+       h.profile&&h.equityPct?decimal(h.equityPct):"—";
+      return {cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,riskCell(h.riskDisplay),equityBasis,euros(h.value)]};})}/>
+  {a.proxyAsset>.01&&<Text style={s.note}>{euros(a.proxyAsset)} of proxy and client-input asset allocations are retained in a separate total and excluded from sourced equity percentages.</Text>}
+  <FundClassificationEvidence portfolio={portfolio} funds={funds}/>
   {Math.abs(a.total-b.portfolioValue)>.02&&<View style={s.callout}>
     <Text style={s.note}>Reconciliation requires review: fund holdings total differs from policy balances by {euros(a.total-b.portfolioValue)}.</Text>
   </View>}
@@ -268,13 +326,13 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
  return <Page size="A4" wrap style={s.page}>
   <Head tag="OMEGA · SECTOR & POLICY REPORT" title="Equity Sector Allocation"
    subtitle="GICS look-through across the client's mapped fund holdings"/>
-  
+
   <View style={s.strip}>
    <Metric label="TOTAL PORTFOLIO" value={euros(x.total)}/>
    <Metric label="COMPANY SHARES" value={euros(x.equity)}/>
    <Metric label="BONDS / FIXED INCOME" value={euros(x.bonds)}/>
    <Metric label="EQUITY % OF PORTFOLIO" value={pct(x.equity,x.total)}/>
-   <Metric label="MAPPED RISK (1–7)" value={x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)}/>
+   <Metric label="VERIFIED RISK (1–7)" value={x.weightedRisk===null?"N/A":x.weightedRisk.toFixed(1)}/>
   </View>
   <Section n="01" title="GICS Sector Exposure"/>
   <Table headers={["GICS SECTOR / ASSET SLEEVE","PORTFOLIO WEIGHT (0–100%)","EST. VALUE (€)","% OF PORTFOLIO","% OF EQUITY"]}
@@ -284,12 +342,14 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
         barPct:r.pct,barColor:C.wine})),
       {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
         barPct:x.total?x.equity/x.total*100:0,bold:true,barColor:C.wine},
-      {cells:["Non-Equity / Unclassified","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
-        barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
+      {cells:["Identified Non-Equity & Published Other","",euros(x.otherClassified),pct(x.otherClassified,x.total),"—"],
+        barPct:x.total?x.otherClassified/x.total*100:0,barColor:"#647080"},
+      ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","",euros(x.proxyAsset),pct(x.proxyAsset,x.total),"—"],barPct:x.total?x.proxyAsset/x.total*100:0,barColor:"#B38B3C"}]:[]),
+      ...(x.unclassified>.01?[{cells:["Unclassified Assets","",euros(x.unclassified),pct(x.unclassified,x.total),"—"],barPct:x.total?x.unclassified/x.total*100:0,barColor:"#888888"}]:[]),
       {cells:["Total Portfolio","",euros(x.total),"100.00%","100.00%"],
         barPct:100,bold:true,barColor:C.wine}
     ]}/>
-  <Text style={s.note}>Sector percentages reflect the fund allocations saved in the Omega library, including labelled proxies and client-entered profiles. Sector exposure is not a forecast and should be checked against the fund factsheets.</Text>
+  <Text style={s.note}>Named equity sectors use sourced GICS percentages from the saved fund profiles. Proxy and client-entered sector splits remain unclassified in look-through calculations pending source review.</Text>
   <Text style={s.note}>The next page consolidates holdings by provider and policy, including risk ratings and equity values.</Text>
   <Footer/>
  </Page>;
@@ -298,23 +358,24 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
 function TopCompaniesPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
  const x=computeLookThrough(portfolio,funds);
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="OMEGA · REGION & TOP 10 REPORT" title="Largest Underlying Companies"
-   subtitle="Top-10 constituents named in the mapped fund profiles"/>
-  
+  <Head tag="OMEGA · REGION & TOP 10 REPORT" title="Largest Disclosed Holdings"
+   subtitle="Top-10 securities and other holdings named in the mapped fund profiles"/>
+
   <View style={s.strip}>
    <Metric label="PORTFOLIO TOTAL" value={euros(x.total)}/>
    <Metric label="COMPANY SHARES" value={euros(x.equity)}/>
    <Metric label="EQUITY ALLOCATION" value={pct(x.equity,x.total)}/>
    <Metric label="TOP-10 NAMES" value={String(x.companies.length)}/>
-   <Metric label="PROFILE COVERAGE" value={pct(x.confirmed,x.total)}/>
+   <Metric label="ASSET / REGION PROFILE" value={pct(x.confirmed,x.total)}/>
   </View>
-  <Section n="02" title="Largest Companies Identified in Your Funds"/>
-  <Table headers={["RANK","COMPANY","FUNDS HOLDING COMPANY","CONFIRMED EURO EXPOSURE"]}
+  <Section n="02" title="Largest Holdings Identified in Your Funds"/>
+  <Table headers={["RANK","HOLDING","FUNDS HOLDING SECURITY","CONFIRMED EURO EXPOSURE"]}
    widths={["8%","30%","42%","20%"]}
    rows={x.companies.length?x.companies.map((r,i)=>({cells:[
       i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value)+"*":"Weight not supplied"
    ]})):[{cells:["—","No constituents supplied","Add Top-10 companies to fund profiles","—"]}]}/>
-  <Text style={s.note}>Top-10 inclusion identifies an underlying holding, not an exact portfolio weight. Euro exposure is reported only when a source weight is available. The list is indicative: ranking by actual ownership cannot be established for funds without published security weights.</Text>
+  <Text style={s.note}>Top-10 holdings may include securities, fund units or commodities. Euro exposure is reported only when a published fund-level weight is available. Unweighted names are alphabetical after weighted names and are not an exposure ranking.</Text>
+  <FundClassificationEvidence portfolio={portfolio} funds={funds} showMandates={false}/>
   <Text style={s.note}>The region overview on the preceding page is based on the same saved allocations and holdings values.</Text>
   <Footer/>
  </Page>;

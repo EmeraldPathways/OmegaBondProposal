@@ -1,0 +1,42 @@
+{
+  "observed_on": "2026-12-10",
+  "publisher": "New Ireland Fund Centre",
+  "registered_name": "New Ireland Indexed All Equity",
+  "source_title": "Indexed All Equity Fund",
+  "source_url": "https://fundcentre.newireland.ie/#factsheet/f-600-null/",
+  "page_identifier": "f-600-null (no share class shown)",
+  "factsheet_generated_on": "10 December 2026",
+  "geographic_allocation_as_of": "31 October 2026",
+  "asset_mix_description": "Equity based",
+  "numeric_asset_allocation": null,
+  "asset_allocation_note": "The official page describes the asset mix as equity based but publishes no numerical asset allocation. Do not infer a 100% equity allocation; retain the asset mix as unclassified until a numeric split is sourced.",
+  "equity_geography_percent": {
+    "Other Eurozone Equities": 49.5,
+    "North American Equities": 40.0,
+    "Japanese Equities": 3.6,
+    "Other Pacific Basin Equities": 2.9,
+    "Other European Equities": 2.1,
+    "UK Equities": 1.9
+  },
+  "equity_geography_total_percent": 100.0,
+  "geography_denominator": "Equity sleeve",
+  "omega_region_mapping_percent": {
+    "Reg_NorthAmerica_Pct": 40.0,
+    "Reg_Eurozone_Pct": 49.5,
+    "Reg_UK_Pct": 1.9,
+    "Reg_OtherEurope_Pct": 2.1,
+    "Reg_APAC_EM_Pct": 6.5,
+    "Reg_Unsplit_Other_Pct": 0.0
+  },
+  "risk_profile_label": "High Risk",
+  "risk_rating_numeric": 6,
+  "risk_numeric_verified": true,
+  "risk_verification_note": "The official page displays High Risk and highlights level 6 on New Ireland's seven-point risk scale.",
+  "gics_sectors": null,
+  "top_10_holdings_and_weights": null,
+  "outstanding": [
+    "Numerical asset-class allocation not published.",
+    "Official page does not show a share class.",
+    "GICS sector allocation and top-ten holdings/weights not published."
+  ]
+}

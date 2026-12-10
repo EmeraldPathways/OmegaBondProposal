@@ -1,0 +1,64 @@
+{
+  "observed_on": "2026-12-10",
+  "registered_name": "New Ireland Alternative Energy Fund",
+  "registered_fund_id": "new-ireland-7ea43fef4998544c",
+  "identity_status": "Series unresolved; active register name omits share class",
+  "official_pages": [
+    {
+      "series": "S4",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-282-null/",
+      "performance_fee_basis": "net of 0.25% p.a. fund management charges"
+    },
+    {
+      "series": "S8 RP",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-272-null/",
+      "performance_fee_basis": "net of 0.25% p.a. fund management charges"
+    },
+    {
+      "series": "S8 SP",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-272-148/",
+      "performance_fee_basis": "net of 0.25% p.a. fund management charges"
+    },
+    {
+      "series": "S9",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-276-null/",
+      "performance_fee_basis": "net of 1.75% p.a. fund management charges"
+    }
+  ],
+  "common_strategy": "Each page states that the fund invests in the KBI Global Energy Transition Fund, managed by KBI Global Investors.",
+  "factsheet_generated": "10 December 2026",
+  "allocation_as_of": null,
+  "published_asset_mix_label": "Equities",
+  "published_numeric_asset_split": false,
+  "risk_label": "High Risk",
+  "risk_category": 6,
+  "risk_category_source": "https://www.newireland.ie/investments/our-funds/",
+  "holdings_as_of": "30 October 2026",
+  "holdings_order": "Alphabetical; not ranked",
+  "holdings_weights_published": false,
+  "top10": [
+    "Cadence Design Systems Inc",
+    "Carlisle Cos Inc",
+    "First Solar Inc",
+    "HA Sustainable Infrastructure Capital Inc",
+    "Infineon Technologies AG",
+    "Nextera Energy Inc",
+    "Nextpower Inc",
+    "NXP Semiconductors NV",
+    "SSE PLC",
+    "Vestas Wind Systems A/S"
+  ],
+  "geographic_equity_split_published": false,
+  "gics_equity_sectors_published": false,
+  "share_class_observation": "S4, S8 RP, S8 SP and S9 were opened separately. All showed the same underlying KBI strategy, qualitative Equities asset mix, High Risk profile and alphabetical top-ten list dated 30 October. S9 states a different management-charge basis, so return and charge data must not be copied between series.",
+  "archived_import": {
+    "filename": "New Ireland Alternative Energy Fund.Pdf",
+    "import_id": "40617c18-6309-4f04-8dd8-88d16847d402",
+    "factsheet_generated": "10 November 2026",
+    "allocation_as_of": "09 November 2026",
+    "parser_observation": "Text parser found a chart reference labelled Asset allocation chart on page 1 but extracted no numeric allocations; chart extraction is marked needs_review because the pdfjs worker failed.",
+    "visual_chart_review": "Outstanding; source PDF is stored in private object storage and was not available for visual inspection during this audit."
+  },
+  "decision": "Reclass the stored 100% equity amount as a mandate proxy on the isolated audit branch until the stored PDF chart is visually verified. Clear the old geography and GICS proxy values because no supporting source evidence is recorded. Keep the 100% proxy out of sourced look-through totals. Retain the distinct KBI Alternate Energy register row unchanged.",
+  "source_url": "https://fundcentre.newireland.ie/#factsheet/f-282-null/"
+}

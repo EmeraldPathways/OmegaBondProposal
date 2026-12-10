@@ -40,7 +40,6 @@ function canonical(name:string,provider:string){
     .replace(/\band\b/g,"and")
     .replace(/\bi funds\b/g,"ifunds")
     .replace(/\bfunds\b/g,"fund")
-    .replace(/\bseries 1\b$/,"")
     .replace(/\bfund\b$/,"")
     .replace(/\s+/g," ").trim();
   return x;
@@ -49,7 +48,9 @@ function canonical(name:string,provider:string){
 // No blanket removal of "alpha", "growth", numeric risk bands or share classes.
 const acceptedAliases:Record<string,Record<string,string>>={
  "aviva":{
-   "concept k":"concept k",
+   "concept k":"concept k series 1",
+   "cantor fitzgerald multi asset 50 series 1":"cantor fitzgerald multi asset 50",
+   "cantor fitzgerald multi asset 70 series 1":"cantor fitzgerald multi asset 70",
    "cantor fitzgerald multi asset 50":"cantor fitzgerald multi asset 50",
    "cantor fitzgerald multi asset 70":"cantor fitzgerald multi asset 70"
  },

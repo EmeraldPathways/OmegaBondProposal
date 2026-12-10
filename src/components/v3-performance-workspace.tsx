@@ -6,7 +6,7 @@ import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,Upl
 import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
 import V3FundEditor from "@/components/v3-fund-editor";
 import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch,requiresHoldingMatch} from "@/lib/v3-fund-mapping";
-import {type FundEntry,performanceSummary} from "@/lib/v3-fund-profiles";
+import {ASSET,GICS,REGION,type FundEntry,performanceSummary,sumProfile} from "@/lib/v3-fund-profiles";
 import {V3_REPORT_FORMATS,reportFilename,type V3ReportMode} from "@/lib/v3-report-formats";
 
 const today=()=>{
@@ -68,7 +68,20 @@ export default function V3PerformanceWorkspace(){
   const pendingProfiles=portfolio.holdings.filter(h=>holdingMappingStatus(h,approvedFunds)==="mapped-unprofiled").length;
   const partialProfiles=portfolio.holdings.filter(h=>{
     const p=approvedFunds.find(f=>f.id===h.mappedFundId)?.profile;
-    return p&&(Number(p.Unclassified_Pct??0)>.35||p.Region_Basis==="Unsplit"||p.GICS_Basis==="N/A"||p.Risk_Rating==null);
+    if(!p)return false;
+    const hasEquity=Number(p.Equity_Pct??0)>.15;
+    const assetTotal=sumProfile(p,ASSET);
+    const regionIncomplete=hasEquity&&(
+      p.Region_Basis==="Proxy"||p.Region_Basis==="Unsplit"||p.Region_Basis==="N/A"||
+      Number(p.Reg_Unsplit_Other_Pct??0)>.15||
+      (p.Region_Basis==="Exact"&&Math.abs(sumProfile(p,REGION)-100)>.2));
+    const gicsIncomplete=hasEquity&&(
+      p.GICS_Basis==="Unsplit"||p.GICS_Basis==="N/A"||p.GICS_Basis==="Proxy"||
+      p.GICS_Basis==="Client-Input"||
+      ((p.GICS_Basis==="Exact"||p.GICS_Basis==="Exact+Split")&&Math.abs(sumProfile(p,GICS)-100)>.2));
+    return p.Asset_Basis==="Proxy"||p.Asset_Basis==="Client-Input"||
+      Number(p.Unclassified_Pct??0)>.15||Math.abs(assetTotal-100)>.2||
+      regionIncomplete||gicsIncomplete||p.Risk_Rating==null;
   }).length;
   const differences=Math.abs(review.difference)>.02||review.conflicts.length>0||review.orphanHoldings.length>0;
   const canPdf=portfolio.clientName.trim().length>0&&portfolio.holdings.length>0&&portfolio.policies.length>0&&Boolean(portfolio.valuationDate);

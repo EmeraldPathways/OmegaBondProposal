@@ -64,10 +64,10 @@ test("The Omega PDF matches the visual language of the four-page reference and p
  assert.match(pdf,/backgroundColor:C\.wine/,"maroon branded banner and headers");
  assert.match(pdf,/barColumn=\{1\}/,"in-cell horizontal percentage charts");
  assert.match(pdf,/barPct:r\.pct/,"GICS bars based on real fund allocations");
- assert.match(pdf,/>Risk Rating<\/Text>/,"proposal-style risk rating label");
+ assert.match(pdf,/>Verified Risk Rating<\/Text>/,"proposal-style verified risk rating label");
  assert.match(pdf,/#77777B.*#3879B9.*#727D34.*#008B79.*#703094.*#B6602D.*#E41E2B/,"all seven proposal risk colors");
  assert.match(pdf,/stroke="#101010"/,"selected risk outlined in black");
- assert.match(pdf,/Weighted portfolio risk:/,"exact weighted rating preserved");
+ assert.match(pdf,/Weighted verified risk:/,"only source-verified numeric risk enters the weighted rating");
  assert.match(pdf,/title:\{fontFamily:"Times-Roman"/);
  assert.match(pdf,/sectionTitle:\{color:C\.wine,fontFamily:"Times-Roman"/);
  assert.doesNotMatch(pdf,/Prepared for "\+portfolio\.clientName/,"no repeating client/source metadata");

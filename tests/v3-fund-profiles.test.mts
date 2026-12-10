@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ASSET,REGION,GICS,emptyFundProfile,sumProfile,normalizeProfile,profileWarnings,
-  parseFundPaste,computeLookThrough,performanceSummary,productGroup,type FundEntry
+  ASSET,REGION,GICS,emptyFundProfile,sumProfile,normalizeProfile,profileWarnings,profileValidationErrors,
+  parseFundPaste,fundProfileSchema,computeLookThrough,performanceSummary,productGroup,type FundEntry
 } from "../src/lib/v3-fund-profiles";
 import type {V3Portfolio} from "../src/lib/v3-portfolio";
 
 const fund={...emptyFundProfile(),Provider:"Illustrative Provider",Fund_Name:"Illustrative Balanced Fund",
   Factsheet_Date:"31/10/2026",Equity_Pct:60,Bonds_Pct:40,
-  Reg_NorthAmerica_Pct:100,GICS_IT_Pct:100,Risk_Rating:4,
+  Reg_NorthAmerica_Pct:100,GICS_IT_Pct:100,Risk_Rating:4,Risk_Rating_Status:"Verified",
+  Risk_Rating_Source:"https://provider.example/risk",Risk_Rating_Provenance:"Exact provider 1–7 rating.",Risk_Rating_Verified_On:"2026-12-10",
   Top10:["Apple Inc"],ExactWeights:{"Apple Inc":2}};
 const entries:FundEntry[]=[{id:"f1",name:fund.Fund_Name,provider:fund.Provider,profile:fund,version:1,custom:false}];
 const record:V3Portfolio={
@@ -37,12 +38,95 @@ test("Screenshot quick-paste JSON and CSV populate the fund form",()=>{
  assert.equal(csv.Fund_Name,"Example Fund");
  assert.equal(csv.Equity_Pct,60);
 });
+test("Blank percentages stay unknown and default new profiles to unclassified bases",()=>{
+ const blank=emptyFundProfile();
+ assert.equal(blank.Equity_Pct,null);
+ assert.equal(blank.Unclassified_Pct,null);
+ assert.equal(blank.Asset_Basis,"Unsplit");
+ assert.equal(blank.Region_Basis,"Unsplit");
+ assert.equal(blank.GICS_Basis,"Unsplit");
+ const parsed=fundProfileSchema.parse({Provider:"Example",Fund_Name:"Unknown Profile"});
+ assert.equal(parsed.Equity_Pct,null);
+ assert.equal(parsed.Other_Pct,null);
+ assert.equal(parsed.Unclassified_Pct,null);
+ assert.equal(parsed.GICS_Basis,"Unsplit");
+ const csv=parseFundPaste("Provider,Fund_Name,Equity_Pct,Bonds_Pct,Property_Pct,Alts_Pct,Cash_Pct,Other_Pct,Unclassified_Pct,Factsheet_Date\nExample,Unknown Profile,,,,,,,100,31/10/2026");
+ assert.equal(csv.Equity_Pct,null);
+ assert.equal(csv.Bonds_Pct,null);
+ assert.equal(csv.Unclassified_Pct,100);
+});
+test("Fund profile parsing preserves allocation, risk and holdings provenance",()=>{
+ const evidence={...fund,Allocation_Source:"https://provider.example/factsheet.pdf",
+  Allocation_As_Of:"30 September 2026",Allocation_Notes:"Chart categories mapped without mixing reporting periods.",
+  Top10_As_Of:"30 October 2026",Top10_Source:"https://provider.example/fund",
+  Risk_Rating_Source:"https://provider.example/risk",Risk_Rating_Provenance:"Provider category 6; High Risk.",
+  Risk_Rating_Verified_On:"2026-12-10"};
+ const parsed=fundProfileSchema.parse(evidence);
+ assert.equal(parsed.Allocation_Source,evidence.Allocation_Source);
+ assert.equal(parsed.Allocation_As_Of,evidence.Allocation_As_Of);
+ assert.equal(parsed.Allocation_Notes,evidence.Allocation_Notes);
+ assert.equal(parsed.Top10_As_Of,evidence.Top10_As_Of);
+ assert.equal(parsed.Top10_Source,evidence.Top10_Source);
+ assert.equal(parsed.Risk_Rating_Source,evidence.Risk_Rating_Source);
+ assert.equal(parsed.Risk_Rating_Status,"Verified");
+ assert.equal(parsed.Risk_Rating_Provenance,evidence.Risk_Rating_Provenance);
+ assert.equal(parsed.Risk_Rating_Verified_On,evidence.Risk_Rating_Verified_On);
+ const pasted=parseFundPaste(JSON.stringify(evidence));
+ assert.equal(pasted.Top10_As_Of,evidence.Top10_As_Of);
+ assert.equal(pasted.Risk_Rating_Provenance,evidence.Risk_Rating_Provenance);
+});
+test("Proxy profiles can be saved while invalid exact totals remain blocked",()=>{
+ const proxy={...fund,Asset_Basis:"Proxy" as const};
+ assert.deepEqual(profileValidationErrors(proxy),[]);
+ assert.ok(profileWarnings(proxy).some(w=>w.includes("proxy")));
+ const bad={...fund,Equity_Pct:80};
+ assert.ok(profileValidationErrors(bad).length>0);
+ const falseVerified={...fund,Risk_Rating_Status:"Verified" as const,Risk_Rating_Source:undefined};
+ assert.ok(profileValidationErrors(falseVerified).some(w=>w.includes("verified risk rating")));
+});
+test("Qualitative mandates retain evidence without becoming numeric allocation",()=>{
+ const mandate={...emptyFundProfile(),Provider:"Aviva",Fund_Name:"AIMS Target Return Series B",
+  Asset_Basis:"Unsplit" as const,Equity_Pct:0,Bonds_Pct:0,Property_Pct:0,Alts_Pct:0,Cash_Pct:0,
+  Other_Pct:0,Unclassified_Pct:100,Risk_Rating:4,Mandate_Category:"Multi-strategy / absolute return (cross-asset)",
+  Mandate_Assets:["Equities","Bonds","Money-market instruments","Deposits","Regulated funds"],
+  Mandate_Source:"https://provider.example/aims.pdf",Mandate_As_Of:"30 September 2026",
+  Mandate_Notes:"Irish feeder may hold additional cash; no reconciled numeric split published."};
+ const parsed=fundProfileSchema.parse(mandate);
+ const pasted=parseFundPaste(JSON.stringify(mandate));
+ assert.deepEqual(parsed.Mandate_Assets,mandate.Mandate_Assets);
+ assert.deepEqual(pasted.Mandate_Assets,mandate.Mandate_Assets);
+ assert.equal(pasted.Mandate_Category,mandate.Mandate_Category);
+ const x=computeLookThrough(record,[{...entries[0],profile:parsed}]);
+ assert.equal(x.unclassified,100000);
+ assert.equal(x.equity,0);
+ assert.equal(x.bonds,0);
+ assert.equal(x.weightedRisk,null);
+ assert.equal(x.rated,0);
+});
+test("only source-verified numeric risk ratings enter weighted portfolio risk",()=>{
+ const unverified={...fund,Risk_Rating_Status:"Unverified" as const};
+ const look=computeLookThrough(record,[{...entries[0],profile:unverified}]);
+ assert.equal(look.weightedRisk,null);
+ assert.equal(look.rated,0);
+ assert.equal(look.rows[0].riskDisplay,"Unverified");
+ const qualitative={...fund,Risk_Rating_Status:"Qualitative" as const,Risk_Qualitative_Label:"Medium to High Risk"};
+ const qualitativeLook=computeLookThrough(record,[{...entries[0],profile:qualitative}]);
+ assert.equal(qualitativeLook.weightedRisk,null);
+ assert.equal(qualitativeLook.rows[0].riskDisplay,"Medium to High Risk");
+});
+test("Exact GICS must reconcile; an exact split with a remainder stays visibly partial",()=>{
+ const incomplete={...fund,GICS_Basis:"Exact" as const,GICS_IT_Pct:80};
+ assert.ok(profileWarnings(incomplete).includes("GICS equity mix does not equal 100%."));
+ const split={...incomplete,GICS_Basis:"Exact+Split" as const};
+ assert.deepEqual(profileWarnings(split),[]);
+});
 test("HTML look-through multiplies holding values by fund percentages",()=>{
  const x=computeLookThrough(record,entries);
  assert.equal(x.total,100000);
  assert.equal(x.equity,60000);
  assert.equal(x.bonds,40000);
  assert.equal(x.weightedRisk,4);
+ assert.equal(x.rated,100000);
  assert.equal(x.regions[0].value,60000);
  assert.equal(x.sectors[0].value,60000);
  assert.equal(x.companies[0].value,2000);
@@ -63,6 +147,26 @@ test("No invented look-through when fund profile is absent",()=>{
  assert.equal(x.equity,0);
  assert.equal(x.companies.length,0);
 });
+test("Proxy and client-input asset mixes never enter sourced exposure totals",()=>{
+ const proxy={...fund,Asset_Basis:"Proxy" as const,GICS_Basis:"Exact" as const,
+  Equity_Pct:60,Bonds_Pct:40,Unclassified_Pct:0};
+ const x=computeLookThrough(record,[{...entries[0],profile:proxy}]);
+ assert.equal(x.equity,0);
+ assert.equal(x.bonds,0);
+ assert.equal(x.otherClassified,0);
+ assert.equal(x.proxyAsset,100000);
+ assert.equal(x.unclassified,0);
+ assert.equal(x.regions.length,0);
+ assert.equal(x.sectors.find(s=>s.name==="Unclassified Equity Sectors"),undefined);
+ assert.equal(x.confirmed,0);
+ assert.equal(x.unsplit,100000);
+ assert.ok(profileWarnings(proxy).some(w=>w.includes("proxy")));
+ const clientInput={...proxy,Asset_Basis:"Client-Input" as const};
+ const y=computeLookThrough(record,[{...entries[0],profile:clientInput}]);
+ assert.equal(y.proxyAsset,100000);
+ assert.equal(y.equity,0);
+ assert.equal(y.confirmed,0);
+});
 
 test("Missing allocations and risk stay unknown, not safer assets or medium risk",()=>{
  const raw={...fund,Risk_Rating:null,Equity_Pct:0,Bonds_Pct:0,Unclassified_Pct:100,Region_Basis:"Unsplit" as const,GICS_Basis:"N/A" as const};
@@ -74,9 +178,62 @@ test("Missing allocations and risk stay unknown, not safer assets or medium risk
  assert.equal(x.weightedRisk,null);
  assert.equal(x.unrated,100000);
 });
+test("Null disclosed asset categories flow only into an explicit unclassified bucket",()=>{
+ const raw={...fund,Equity_Pct:null,Bonds_Pct:null,Property_Pct:null,Alts_Pct:null,Cash_Pct:null,
+  Other_Pct:null,Unclassified_Pct:100,Risk_Rating:null,Region_Basis:"Unsplit" as const,GICS_Basis:"Unsplit" as const};
+ const x=computeLookThrough(record,[{...entries[0],profile:raw}]);
+ assert.equal(x.equity,0);
+ assert.equal(x.bonds,0);
+ assert.equal(x.otherClassified,0);
+ assert.equal(x.unclassified,100000);
+ assert.equal(x.weightedRisk,null);
+});
 test("Undisclosed sector split becomes unclassified equity, not invented GICS weights",()=>{
  const p={...fund,GICS_Basis:"N/A" as const,GICS_IT_Pct:0};
  const x=computeLookThrough(record,[{...entries[0],profile:p}]);
  assert.equal(x.sectors.find(s=>s.name==="Unclassified Equity Sectors")?.value,60000);
  assert.equal(x.equity,60000);
+});
+test("Published Other remains separate from unknown, and the valuation reconciles",()=>{
+ const p={...fund,Equity_Pct:58.23,Bonds_Pct:38,Other_Pct:3.77,
+  Unclassified_Pct:0,GICS_Basis:"N/A" as const,Reg_NorthAmerica_Pct:0,Region_Basis:"Unsplit" as const};
+ const x=computeLookThrough(record,[{...entries[0],profile:p}]);
+ assert.ok(Math.abs(sumProfile(p,ASSET)-100)<.01);
+ assert.ok(Math.abs(x.other-3770)<.01);
+ assert.equal(x.unclassified,0);
+ assert.ok(Math.abs(x.otherClassified-41770)<.01);
+ assert.ok(Math.abs(x.unclassifiedRegion-58230)<.01);
+ assert.equal(x.regions.length,0);
+ assert.ok(Math.abs((x.sectors.find(s=>s.name==="Unclassified Equity Sectors")?.value??0)-58230)<.01);
+ assert.ok(Math.abs(x.equity+x.otherClassified+x.unclassified-x.total)<.01);
+});
+test("Known region buckets never silently absorb an issuer's unsplit bucket",()=>{
+ const p={...fund,Region_Basis:"Unsplit" as const,Reg_NorthAmerica_Pct:40,
+  Reg_Unsplit_Other_Pct:60,GICS_Basis:"Proxy" as const};
+ const x=computeLookThrough(record,[{...entries[0],profile:p}]);
+ assert.equal(x.regions[0].value,24000);
+ assert.equal(x.unclassifiedRegion,36000);
+ assert.equal(x.sectors.find(s=>s.name==="Unclassified Equity Sectors")?.value,60000);
+ assert.equal(x.weightedRisk,4);
+ assert.equal(x.rated,100000);
+});
+test("Proxy regional splits are retained as evidence but excluded from sourced geography",()=>{
+ const p={...fund,Region_Basis:"Proxy" as const,Reg_NorthAmerica_Pct:100};
+ const x=computeLookThrough(record,[{...entries[0],profile:p}]);
+ assert.equal(x.equity,60000);
+ assert.equal(x.regions.length,0);
+ assert.equal(x.unclassifiedRegion,60000);
+ assert.ok(profileWarnings(p).some(w=>w.includes("Regional equity mix is a proxy")));
+});
+test("Issuer suffix variations consolidate confirmed constituent weights across funds",()=>{
+ const first={...fund,Top10:["NVIDIA"],ExactWeights:{NVIDIA:2}};
+ const second={...fund,Fund_Name:"Illustrative Second Fund",Top10:["NVIDIA Corporation"],ExactWeights:{"NVIDIA Corporation":3}};
+ const two={...record,holdings:[
+  {...record.holdings[0],value:60000},
+  {...record.holdings[0],id:"h2",fundName:second.Fund_Name,mappedFundId:"f2",value:40000}
+ ]};
+ const x=computeLookThrough(two,[{...entries[0],profile:first},{...entries[0],id:"f2",name:second.Fund_Name,profile:second}]);
+ assert.equal(x.companies.length,1);
+ assert.equal(x.companies[0].value,2400);
+ assert.equal(x.companies[0].funds.length,2);
 });

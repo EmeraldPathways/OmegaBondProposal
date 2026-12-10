@@ -1,0 +1,62 @@
+{
+  "status": "isolated_branch_staging_only",
+  "changes": [
+    {
+      "fund_id": "zurich-99132aa0f0302320",
+      "provider": "Zurich",
+      "registered_name": "Zurich SuperCAPP",
+      "source_title": "SuperCAPP Fund",
+      "source_url": "https://www.zurichlife.ie/DocArchive/servlet/DocArchServlet?docId=SI_SC_FF&docTag=",
+      "factsheet_date": "October 2026",
+      "allocation_as_of": "30 September 2026",
+      "baseline_version": 1,
+      "baseline_payload_sha256": "284d4c9aedef56504304d3aa82593448b137c709e3a1637b995e766c37cee9d5",
+      "asset_total": 100,
+      "original_asset_distribution_pct_of_fund": {
+        "Euro Bonds": 76,
+        "UK Equities": 2,
+        "Other Europe Equities": 3,
+        "North America Equities": 3,
+        "Euro Equities": 12,
+        "Cash": 4
+      },
+      "proposed_payload": {
+        "Top10": [],
+        "Alts_Pct": 0,
+        "Cash_Pct": 4,
+        "Provider": "Zurich",
+        "Bonds_Pct": 76,
+        "Fund_Name": "Zurich SuperCAPP",
+        "Equity_Pct": 20,
+        "GICS_Basis": "N/A",
+        "Reg_UK_Pct": 10.0,
+        "Asset_Basis": "Exact",
+        "GICS_IT_Pct": 0,
+        "Risk_Rating": 2,
+        "Property_Pct": 0,
+        "Region_Basis": "Exact",
+        "Factsheet_Date": "October 2026",
+        "GICS_Energy_Pct": 0,
+        "Reg_APAC_EM_Pct": 0,
+        "Allocation_Notes": "Official Zurich SuperCAPP Fund Factsheet, October 2026, page 2. Asset distribution as at 30 September 2026: 76% Euro Bonds, 2% UK Equities, 3% Other Europe Equities, 3% North America Equities, 12% Euro Equities and 4% Cash. Geographic chart percentages use the whole fund; divided by 20% equity to store equity-only regional percentages. Risk 2 from page 1. No GICS sectors or weighted top-ten holdings in the reviewed factsheet.",
+        "Reg_Eurozone_Pct": 60.0,
+        "Unclassified_Pct": 0,
+        "Allocation_Source": "https://www.zurichlife.ie/DocArchive/servlet/DocArchServlet?docId=SI_SC_FF&docTag=",
+        "Allocation_Status": "Asset sourced",
+        "GICS_CommSvcs_Pct": 0,
+        "GICS_ConsDisc_Pct": 0,
+        "GICS_Materials_Pct": 0,
+        "GICS_Utilities_Pct": 0,
+        "GICS_Financials_Pct": 0,
+        "GICS_HealthCare_Pct": 0,
+        "GICS_RealEstate_Pct": 0,
+        "Reg_OtherEurope_Pct": 15.0,
+        "GICS_ConsStaples_Pct": 0,
+        "GICS_Industrials_Pct": 0,
+        "Reg_NorthAmerica_Pct": 15.0,
+        "Reg_Unsplit_Other_Pct": 0,
+        "Allocation_As_Of": "30 September 2026"
+      }
+    }
+  ]
+}

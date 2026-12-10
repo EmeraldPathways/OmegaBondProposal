@@ -81,13 +81,14 @@ test("The 29 imported HTML profiles reconcile asset, region and sector exposure 
    holdings:mapped.holdings,policies:[]
  };
  const look=computeLookThrough(portfolio,funds);
- const assetTotal=look.equity+look.bonds+look.property+look.alts+look.cash;
- const regionTotal=look.regions.reduce((a,x)=>a+x.value,0);
+ const assetTotal=look.equity+look.bonds+look.property+look.alts+look.cash+
+  look.other+look.proxyAsset+look.unclassified;
+ const regionTotal=look.regions.reduce((a,x)=>a+x.value,0)+look.unclassifiedRegion;
  const sectorTotal=look.sectors.reduce((a,x)=>a+x.value,0);
  assert.equal(look.total,29000);
  assert.ok(Math.abs(assetTotal-look.total)<.01,"asset allocation must sum to the entire portfolio");
  assert.ok(Math.abs(regionTotal-look.equity)<.01,"regions must sum to the equity sleeve");
  assert.ok(Math.abs(sectorTotal-look.equity)<.01,"GICS sectors must sum to the equity sleeve");
- assert.equal(look.rated,29000);
- assert.ok(look.weightedRisk!==null&&look.weightedRisk>=1&&look.weightedRisk<=7);
+ assert.equal(look.rated,0);
+ assert.equal(look.weightedRisk,null);
 });

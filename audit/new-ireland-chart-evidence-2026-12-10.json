@@ -1,0 +1,285 @@
+{
+  "observed_on": "2026-12-10",
+  "publisher": "New Ireland Fund Centre",
+  "chart_as_of": "2026-10-31",
+  "denominator_note": "Asset split is percent of fund; regional split is percent of equities. Other Equities is geographically undisclosed. iFunds asset chart is dated 2026-10-30 and labelled S12; do not merge its 2026-11-30 manager split.",
+  "funds": [
+    {
+      "registered_name": "New Ireland Balanced Managed",
+      "source_title": "Balanced Managed Fund",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-539-null/",
+      "assets": {
+        "Equities": 61.6,
+        "Government Bonds": 20.4,
+        "Corporate Bonds": 11.8,
+        "Property": 3.8,
+        "Cash": 2.4
+      },
+      "equity_regions": {
+        "North American": 65.7,
+        "Other Eurozone": 10.4,
+        "Other Pacific Basin": 9.6,
+        "Japanese": 6.7,
+        "UK": 3.4,
+        "Irish": 1.6,
+        "Other European": 1.6,
+        "Other Equities": 1.0
+      },
+      "risk_label": "Medium to High Risk",
+      "stage": true
+    },
+    {
+      "registered_name": "New Ireland Ethical Managed",
+      "source_title": "Ethical Managed Fund",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-338-null/",
+      "assets": {
+        "Equities": 71.6,
+        "Government Bonds": 19.8,
+        "Property": 3.8,
+        "Cash": 2.6,
+        "Corporate Bonds": 2.2
+      },
+      "equity_regions": {
+        "North American": 41.9,
+        "Other Eurozone": 26,
+        "Other Pacific Basin": 11.2,
+        "Irish": 7.5,
+        "Japanese": 7,
+        "UK": 4.5,
+        "Other European": 1.3,
+        "Other Equities": 0.6
+      },
+      "risk_label": "Medium to High Risk",
+      "stage": true
+    },
+    {
+      "registered_name": "New Ireland Evergreen",
+      "source_title": "Evergreen Fund",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-551-null/",
+      "assets": {
+        "Equities": 51.7,
+        "Property": 19,
+        "Government Bonds": 13.7,
+        "Corporate Bonds": 8.5,
+        "Cash": 7.1
+      },
+      "equity_regions": {
+        "North American": 65.2,
+        "Other Eurozone": 10.6,
+        "Other Pacific Basin": 9.7,
+        "Japanese": 6.8,
+        "UK": 3.5,
+        "Irish": 1.7,
+        "Other European": 1.5,
+        "Other Equities": 1
+      },
+      "risk_label": "Medium Risk",
+      "stage": true
+    },
+    {
+      "registered_name": "New Ireland Sentinel",
+      "source_title": "Sentinel Fund S3A",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-39910-1507/",
+      "factsheet_date": "10 December 2026",
+      "chart_as_of": "2026-10-31",
+      "assets": {
+        "Equities": 47.3,
+        "Alternative Investments": 15.3,
+        "Government Bonds": 14.6,
+        "Corporate Bonds": 8.9,
+        "Cash": 8.1,
+        "Commodities": 3.7,
+        "Infrastructure": 2.1
+      },
+      "equity_regions": {},
+      "risk_label": "Low to Medium Risk",
+      "risk_numeric_verified": false,
+      "stage": true
+    },
+    {
+      "registered_name": "New Ireland Income & Growth",
+      "source_title": "Income and Growth Fund",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-537-null/",
+      "assets": {
+        "Equities": 37.8,
+        "Government Bonds": 34.5,
+        "Property": 19,
+        "Cash": 7.1,
+        "Corporate Bonds": 1.6
+      },
+      "equity_regions": {
+        "North American": 46.7,
+        "Other Eurozone": 25.1,
+        "UK": 11.1,
+        "Other Pacific Basin": 5,
+        "Other European": 4.8,
+        "Irish": 2.6,
+        "Japanese": 2.6,
+        "Other Equities": 2.1
+      },
+      "risk_label": "Medium Risk",
+      "stage": true,
+      "review_reason": "Stored source is Income & Growth Fund (6); public page class not established",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland KBI Pension Managed",
+      "source_title": "KBI Pension Managed Fund (Closed to New Business)",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-307-null/",
+      "assets": {
+        "Equities": 80.7,
+        "Alternative Investments": 10.6,
+        "Government Bonds": 7.2,
+        "Cash": 1.5
+      },
+      "equity_regions": {
+        "Other Equities": 82.5,
+        "Emerging Market": 17.5
+      },
+      "risk_label": "Medium to High Risk",
+      "stage": true,
+      "review_reason": "Stored source is KBI Pension Managed Fund (6); public page class not established",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland PruFund Growth",
+      "source_title": "PruFund Growth",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-62312-null/",
+      "assets": {
+        "Equities": 43.5,
+        "Corporate Bonds": 24.5,
+        "Alternative Investments": 11.2,
+        "Property": 10.6,
+        "Government Bonds": 7.6,
+        "Cash": 2.6
+      },
+      "equity_regions": {
+        "Other European": 31,
+        "Other Pacific Basin": 19.8,
+        "North American": 16.1,
+        "UK": 12.4,
+        "Other Equities": 8.5,
+        "Japanese": 7.4,
+        "Emerging Market": 4.8
+      },
+      "risk_label": "Medium Risk",
+      "stage": true,
+      "review_reason": "Stored source is Pru Growth Fund S11; public page class not established",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland iFunds 3",
+      "source_title": "iFunds 3 S12",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-1151-null/",
+      "chart_as_of": "2026-10-30",
+      "assets": {
+        "Bonds": 43.9,
+        "Equities": 27.2,
+        "Cash": 9.6,
+        "Alternative Investments": 7.4,
+        "Commodities": 6.6,
+        "Property": 5.3
+      },
+      "equity_regions": {},
+      "risk_label": "Low to Medium Risk",
+      "stage": true,
+      "review_reason": "S12 series identity not established against registered entry",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland iFunds 5",
+      "source_title": "iFunds 5 S12",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-1171-null/",
+      "chart_as_of": "2026-10-30",
+      "assets": {
+        "Equities": 76.5,
+        "Commodities": 6.5,
+        "Cash": 5.2,
+        "Property": 5.1,
+        "Bonds": 4,
+        "Alternative Investments": 2.7
+      },
+      "equity_regions": {},
+      "risk_label": "Medium to High Risk",
+      "stage": true,
+      "review_reason": "S12 series identity not established against registered entry",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland PBIS Exempt Dynamic",
+      "source_title": "PBIS Exempt Dynamic Fund (Net of charges)",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-25002323-null/",
+      "assets": {
+        "Equities": 76.6,
+        "Alternatives": 9.8,
+        "Property": 4.8,
+        "Fixed Interest": 3.2,
+        "Private Equity": 3.1,
+        "Cash": 2.5
+      },
+      "equity_regions": {},
+      "risk_label": "Medium to High Risk",
+      "stage": true,
+      "review_reason": "Confirm net-of-charges fund class identity",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland Passive IRIS 2033",
+      "source_title": "Passive IRIS Fund 2033",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-72812-null/",
+      "assets": {
+        "Equities": 57.8,
+        "Corporate Bonds": 19.3,
+        "Government Bonds": 8.8,
+        "High Yield Bonds": 5,
+        "Property": 4.8,
+        "Cash": 2.5,
+        "Alternative Investments": 1.8
+      },
+      "equity_regions": {
+        "North American": 60.5,
+        "Other Eurozone": 15.2,
+        "Other Pacific Basin": 9.5,
+        "Japanese": 5.4,
+        "UK": 3.8,
+        "Other European": 3.5,
+        "Other Equities": 2.1
+      },
+      "risk_label": "Lifestyle",
+      "stage": true,
+      "review_reason": "Series identity and numeric provider risk not verified",
+      "stage_basis": "Exact",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland BNYM Global Real Ret Bond",
+      "source_title": "BNY Mellon Global Real Return Fund",
+      "url": "https://fundcentre.newireland.ie/#factsheet/f-780-null/",
+      "assets": {
+        "Equities": 29,
+        "Alternative Investments": 28.8,
+        "Government Bonds": 27.6,
+        "Corporate Bonds": 10.5,
+        "Cash": 4.1
+      },
+      "equity_regions": {
+        "North American": 74.1,
+        "Other European": 12.4,
+        "UK": 7.6,
+        "Emerging Market": 3.8,
+        "Other Pacific Basin": 2.1
+      },
+      "risk_label": "Medium Risk",
+      "stage": true,
+      "review_reason": "Registered name says bond; public source says fund. Underlying/share class identity conflict",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    }
+  ]
+}

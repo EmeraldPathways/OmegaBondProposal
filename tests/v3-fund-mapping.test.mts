@@ -130,6 +130,10 @@ test("Currency, hedging and class suffixes are not removed as if they were workb
     assert.equal(proposal.fundId,null,name+" must not silently match the unsuffixed fund");
   }
 });
+test("An unreviewed series number cannot map to another share class",()=>{
+ const candidate:FundEntry={id:"esg80",provider:"Aviva",name:"Aviva Fixed ESG 80",profile:null,version:1,custom:false};
+ assert.equal(proposeFundMatch({provider:"Aviva",fundName:"Aviva Fixed ESG 80 Series 1"},[candidate]).fundId,null);
+});
 
 test("Only unmatched or no-longer-available library fund IDs remain in matching queue",()=>{
  assert.equal(requiresHoldingMatch(h,funds),true);

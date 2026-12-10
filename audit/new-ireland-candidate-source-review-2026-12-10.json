@@ -1,0 +1,179 @@
+{
+  "provider": "New Ireland",
+  "review_date": "2026-12-10",
+  "purpose": "Record official Fund Centre pages found for active names whose identity or share-class mapping was not sufficiently confirmed for profile updates.",
+  "candidates": [
+    {
+      "registered_name": "New Ireland BNYM Global Real Ret Bond",
+      "source_title": "BNY Mellon Global Real Return Fund",
+      "source_url": "https://fundcentre.newireland.ie/#factsheet/f-780-null/",
+      "factsheet_generated": "10 December 2026",
+      "allocation_as_of": "31 October 2026",
+      "holdings_as_of": "30 October 2026",
+      "source_series": null,
+      "risk_label": "Medium Risk",
+      "risk_level_marker": 4,
+      "assets": {
+        "Equities": 29.0,
+        "Alternative Investments": 28.8,
+        "Government Bonds": 27.6,
+        "Corporate Bonds": 10.5,
+        "Cash": 4.1
+      },
+      "equity_regions_pct_of_equity": {
+        "North American": 74.1,
+        "Other European": 12.4,
+        "UK": 7.6,
+        "Emerging Market": 3.8,
+        "Other Pacific Basin": 2.1
+      },
+      "top10_names_alphabetical": [
+        "Amazon.com Inc",
+        "Gilead Sciences Inc",
+        "JPMorgan Chase & Co",
+        "Meta Platforms Inc",
+        "Microsoft Corp",
+        "NVIDIA Corp",
+        "Rolls-Royce Holdings PLC",
+        "Taiwan Semiconductor Manufact",
+        "Thermo Fisher Scientific Inc",
+        "UnitedHealth Group Inc"
+      ],
+      "top10_weights_published": false,
+      "staged": true,
+      "review_reason": "The registered label includes “Bond”, while the official page title is Global Real Return Fund and describes a multi-asset strategy. No matching share class is stated on the page; verify the active register crosswalk before applying these otherwise complete chart values.",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland Income & Growth",
+      "source_title": "Income and Growth Fund",
+      "source_url": "https://fundcentre.newireland.ie/#factsheet/f-537-null/",
+      "factsheet_generated": "10 December 2026",
+      "allocation_as_of": "31 October 2026",
+      "holdings_as_of": "31 October 2026",
+      "source_series": null,
+      "risk_label": "Medium Risk",
+      "risk_level_marker": null,
+      "assets": {
+        "Equities": 37.8,
+        "Government Bonds": 34.5,
+        "Property": 19.0,
+        "Cash": 7.1,
+        "Corporate Bonds": 1.6
+      },
+      "equity_regions_pct_of_equity": {
+        "North American": 46.7,
+        "Other Eurozone": 25.1,
+        "UK": 11.1,
+        "Other Pacific Basin": 5.0,
+        "Other European": 4.8,
+        "Irish": 2.6,
+        "Japanese": 2.6,
+        "Other Equities": 2.1
+      },
+      "top10_equity_names_alphabetical": [
+        "Astrazeneca",
+        "Bristol Myers",
+        "Chevron Corporation",
+        "Cigna",
+        "Conocophillips",
+        "Home Depot",
+        "McDonalds",
+        "Merck & Co Inc",
+        "Publicis Groupe Sa",
+        "Roche"
+      ],
+      "top10_property_names_alphabetical": [
+        "1 Rue St. Georges, Paris",
+        "5 Georges Dock, Dublin",
+        "5-7 Logic Park Leeds",
+        "6 Georges Dock, Dublin",
+        "70 New Oxford St, London",
+        "Jodenbreestraat 11-25, Amsterdam",
+        "Sarphati & Herengracht, Amsterdam",
+        "St Denis & Rue De Boissiere, Paris",
+        "St Stephen's Green House",
+        "Windwise Property Fund"
+      ],
+      "top10_weights_published": false,
+      "staged": true,
+      "review_reason": "The stored PDF source names Income & Growth Fund (6), while the official page states no share class. The matching fund family is strong, but the registered product/class crosswalk must be confirmed before import.",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland KBI Pension Managed",
+      "source_title": "KBI Pension Managed Fund (Closed to New Business)",
+      "source_url": "https://fundcentre.newireland.ie/#factsheet/f-307-null/",
+      "factsheet_generated": "10 December 2026",
+      "allocation_as_of": "31 October 2026",
+      "holdings_as_of": "30 October 2026",
+      "source_series": null,
+      "risk_label": "Medium to High Risk",
+      "risk_level_marker": 5,
+      "assets": {
+        "Equities": 80.7,
+        "Alternative Investments": 10.6,
+        "Government Bonds": 7.2,
+        "Cash": 1.5
+      },
+      "equity_regions_pct_of_equity": {
+        "Other Equities": 82.5,
+        "Emerging Market": 17.5
+      },
+      "top10_names_alphabetical": [
+        "Accenture Plc",
+        "ASML Holding NV",
+        "Broadcom Inc",
+        "Eli Lilly & Co",
+        "Enel SpA",
+        "Microsoft Corporation",
+        "Samsung Electronics Company Limited (Local)",
+        "SK Hynix Inc",
+        "Taiwan Semiconductor Manufacturing Company Limited (Local)",
+        "UBS CMCI COMPOSITE SF UCITS ETF"
+      ],
+      "top10_weights_published": false,
+      "staged": true,
+      "review_reason": "The stored New Ireland source is labelled KBI Pension Managed Fund (6), while the current official page is classless and explicitly closed to new business. Confirm the existing policy series against this page before importing. “Other Equities” leaves the large majority of equity geography undisclosed.",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    },
+    {
+      "registered_name": "New Ireland PBIS Exempt Dynamic",
+      "source_title": "PBIS Exempt Dynamic Fund (Net of charges)",
+      "source_url": "https://fundcentre.newireland.ie/#factsheet/f-25002323-null/",
+      "factsheet_generated": "10 December 2026",
+      "allocation_as_of": "31 October 2026",
+      "equity_manager_split_as_of": "30 November 2026",
+      "source_series": null,
+      "risk_label": "Medium to High Risk",
+      "risk_level_marker": null,
+      "assets": {
+        "Equities": 76.6,
+        "Alternatives": 9.8,
+        "Property": 4.8,
+        "Fixed Interest": 3.2,
+        "Private Equity": 3.1,
+        "Cash": 2.5
+      },
+      "equity_manager_split_pct_of_equity": {
+        "Arrowstreet": 17.9,
+        "Los Angeles Capital": 16.4,
+        "Other": 13.1,
+        "State Street Investment Mgt": 13.0,
+        "Schroder": 12.7,
+        "Dodge & Cox": 10.6,
+        "Heptagon Capital Limited": 7.2,
+        "J. Safra Sarasin": 4.8,
+        "CBRE": 4.3
+      },
+      "top10_weights_published": false,
+      "staged": true,
+      "review_reason": "The official page explicitly says Net of charges, while the registered active name does not identify a charge basis or share class. Preserve the candidate chart but confirm product identity before importing. The manager split is separate from the top-level asset allocation and was not used to reconstruct any missing category.",
+      "stage_basis": "Proxy",
+      "stage_status": "applied to isolated audit branch"
+    }
+  ]
+}
