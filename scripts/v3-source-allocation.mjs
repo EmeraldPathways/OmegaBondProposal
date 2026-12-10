@@ -36,7 +36,7 @@ export function parseOmegaSourceAllocation(fund,sheet){
     if(/north america|^us\b|^usa\b|united states|canadian equit|canada equities|^canada$/.test(s))return "Reg_NorthAmerica_Pct";
     if(/^europe\s*\(ex euro ex uk\)/.test(s))return "Reg_OtherEurope_Pct";
     if(/\buk\b|united kingdom|british equit/.test(s))return "Reg_UK_Pct";
-    if(/eurozone|\beuro\b|ireland|french|france|german|germany|netherlands|spanish|spain|italian|italy|belgium|portugal/.test(s))return "Reg_Eurozone_Pct";
+    if(/eurozone|\beuro\b|ireland|irish|french|france|german|germany|netherlands|dutch|spanish|spain|italian|italy|belgium|portugal/.test(s))return "Reg_Eurozone_Pct";
     if(/other europe|european|^europe|swiss|sweden|denmark|norway/.test(s))return "Reg_OtherEurope_Pct";
     if(/asia|pacific|japan|emerging|china|australia|indian|africa|south american|latin american|brazil/.test(s))return "Reg_APAC_EM_Pct";
     return "Reg_Unsplit_Other_Pct";
@@ -46,15 +46,21 @@ export function parseOmegaSourceAllocation(fund,sheet){
     const legal=txt.lastIndexOf("Intended for distribution"),tail=txt.slice(legal>=0?legal:Math.max(0,txt.length-4000));
     const dist=tail.search(/(?:Asset Distribution|Geographic Distribution|Equity Sector|Sector Distribution)\s*\(/i);
     const all=read(dist>=0?tail.slice(0,dist):"");
-    const pivot=all.findIndex((r,i)=>i>0&&/^(north america|eurozone|japan|asia pacific|uk|europe)$/i.test(r.label));
+    let running=0,split=-1;
+    for(let i=0;i<all.length;i++){
+      running+=all[i].val;
+      if(i>=0&&running>=99.4&&running<=100.75){split=i+1;break;}
+      if(running>100.75)break;
+    }
+    const pivot=split>0?split:all.findIndex((r,i)=>i>0&&/^(north america|eurozone|japan|asia pacific|uk|europe)$/i.test(r.label));
     assetRows=all.slice(0,pivot<0?all.length:pivot);
     regionRows=pivot>=0?all.slice(pivot):[];
     const match=txt.match(/Equity Sector Name Equity Sector Weight\s*([\s\S]*?)(?:\*Source|Top Holdings|Full Holdings)/i);
     if(match)sectorRows=read(match[1]);
   }else if(provider==="Aviva"){
     const risk=txt.lastIndexOf("RISKS"),tail=txt.slice(risk>=0?risk:Math.max(0,txt.length-2600));
-    const groups=tail.split(/\bSource:\s*[^\r\n]*\r?\n/gi).map(read).filter(x=>x.length>=3&&sum(x.filter(v=>v.val>=0))<=101.2);
-    const candidates=groups.filter(x=>x.filter(r=>asset(r.label)).length>=3);
+    const groups=tail.split(/\bSource:\s*[^\r\n]*\r?\n/gi).map(read).filter(x=>x.length>=2&&sum(x.filter(v=>v.val>=0))<=101.2);
+    const candidates=groups.filter(x=>x.filter(r=>asset(r.label)).length>=2 && x.filter(r=>asset(r.label)).length>=Math.ceil(x.length*.5));
     assetRows=candidates.sort((a,b)=>b.filter(r=>asset(r.label)).length-a.filter(r=>asset(r.label)).length)[0]||[];
     regionRows=assetRows.filter(r=>/equit|shares|stock/i.test(r.label));
     sectorRows=groups.filter(x=>x.filter(r=>sector(r.label)).length>=3).sort((a,b)=>b.filter(r=>sector(r.label)).length-a.filter(r=>sector(r.label)).length)[0]||[];
