@@ -126,6 +126,8 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
         <div className="omega-fund-fields omega-fund-basis-fields">
           <label><span>Asset Basis</span><select value={form.Asset_Basis} onChange={e=>update("Asset_Basis",e.target.value as FundProfile["Asset_Basis"])}>
             {["Exact","Proxy","Client-Input","Unsplit"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span>Allocation evidence status</span><select value={form.Allocation_Status??"Unclassified"} onChange={e=>update("Allocation_Status",e.target.value as FundProfile["Allocation_Status"])}>
+            {["Asset sourced","Partial source","Unclassified"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label><span>Region Basis</span><select value={form.Region_Basis} onChange={e=>update("Region_Basis",e.target.value as FundProfile["Region_Basis"])}>
             {["Exact","Proxy","Unsplit","N/A"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label><span>GICS Basis</span><select value={form.GICS_Basis} onChange={e=>update("GICS_Basis",e.target.value as FundProfile["GICS_Basis"])}>
@@ -135,6 +137,8 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
               onChange={e=>{setTop10Draft(e.target.value);update("Top10",e.target.value.split(",").map(x=>x.trim()).filter(Boolean));}}/>
           </label>
           <label><span>Factsheet Source / URL</span><input placeholder="https://... or source PDF filename" value={form.Allocation_Source??""} onChange={e=>update("Allocation_Source",e.target.value)}/></label>
+          <label><span>Official allocation source URL</span><input placeholder="https://provider.ie/factsheet.pdf" value={form.Allocation_Source_URL??""} onChange={e=>update("Allocation_Source_URL",e.target.value)}/></label>
+          <label><span>Source import ID</span><input placeholder="Imported source record ID" value={form.Allocation_Source_Import_ID??""} onChange={e=>update("Allocation_Source_Import_ID",e.target.value)}/></label>
         </div>
         <div className="omega-fund-fields omega-fund-evidence-fields">
           <label><span>Top-10 holdings date</span><input placeholder="30 October 2026" value={form.Top10_As_Of??""} onChange={e=>update("Top10_As_Of",e.target.value)}/></label>

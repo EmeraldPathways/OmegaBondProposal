@@ -25,6 +25,8 @@ export const fundProfileSchema=z.object({
   Other_Pct:nullablePercent,
   Unclassified_Pct:nullablePercent,
   Allocation_Source:z.string().trim().max(1000).optional(),
+  Allocation_Source_URL:z.string().trim().url().max(1000).optional().or(z.literal("")),
+  Allocation_Source_Import_ID:z.string().trim().max(160).optional(),
   Allocation_As_Of:z.string().trim().max(40).optional(),
   Allocation_Status:z.enum(["Asset sourced","Partial source","Unclassified"]).optional(),
   Allocation_Notes:z.string().trim().max(2000).optional(),
@@ -73,6 +75,8 @@ export function profileWarnings(f:FundProfile):string[] {
  const warnings=[...profileValidationErrors(f)];
  if(f.Asset_Basis==="Proxy")warnings.push("Asset mix is a proxy and is excluded from sourced look-through totals.");
  if(f.Asset_Basis==="Client-Input")warnings.push("Asset mix is client input and is excluded from sourced look-through totals.");
+ if(f.Asset_Basis==="Unsplit"&&sumProfile(f,ASSET.slice(0,-1))===0)warnings.push("Numeric asset allocation is unavailable; exposure remains unclassified in look-through totals.");
+ if(f.Allocation_Status==="Partial source")warnings.push("The published asset allocation is partial or proxy-based; review its source notes before relying on it.");
  if(f.Region_Basis==="Proxy")warnings.push("Regional equity mix is a proxy and is excluded from sourced look-through totals.");
  if(f.Risk_Rating!=null&&f.Risk_Rating_Status==="Unverified")warnings.push("Stored numeric risk is unverified and is excluded from weighted risk.");
  if(f.Risk_Rating_Status==="Qualitative")warnings.push("Qualitative risk labels are shown as text and are excluded from weighted risk.");
@@ -110,7 +114,7 @@ export function parseFundPaste(value:string):Partial<FundProfile>{
  if(obj.Top10!=null)out.Top10=Array.isArray(obj.Top10)?obj.Top10.map(String):String(obj.Top10).split(",").map(x=>x.trim()).filter(Boolean);
  if(obj.Mandate_Assets!=null)out.Mandate_Assets=Array.isArray(obj.Mandate_Assets)?obj.Mandate_Assets.map(String):String(obj.Mandate_Assets).split(",").map(x=>x.trim()).filter(Boolean);
  if(obj.ExactWeights&&typeof obj.ExactWeights==="object")out.ExactWeights=obj.ExactWeights;
- for(const field of ["Allocation_Source","Allocation_As_Of","Allocation_Status","Allocation_Notes",
+ for(const field of ["Allocation_Source","Allocation_Source_URL","Allocation_Source_Import_ID","Allocation_As_Of","Allocation_Status","Allocation_Notes",
   "Mandate_Category","Mandate_Source","Mandate_As_Of","Mandate_Notes",
   "Top10_As_Of","Top10_Source","Risk_Rating_Source","Risk_Rating_Provenance","Risk_Rating_Verified_On"])
   if(obj[field]!=null)out[field]=String(obj[field]);

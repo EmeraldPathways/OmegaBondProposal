@@ -92,8 +92,9 @@ function FundClassificationEvidence({portfolio,funds,showProxies=true,showMandat
   .map(id=>byId.get(id)).filter((f):f is FundEntry=>Boolean(f?.profile));
  const proxies=showProxies?selected.filter(f=>f.profile!.Asset_Basis==="Proxy"||f.profile!.Asset_Basis==="Client-Input"):[];
  const mandates=showMandates?selected.filter(f=>f.profile!.Mandate_Category||f.profile!.Mandate_Assets?.length):[];
+ const unsplit=selected.filter(f=>f.profile!.Asset_Basis==="Unsplit");
  const pctCell=(n:number|null|undefined)=>n==null?"—":Number(n).toFixed(1)+"%";
- if(!proxies.length&&!mandates.length)return null;
+ if(!proxies.length&&!mandates.length&&!unsplit.length)return null;
  return <View style={{marginTop:7}}>
   {proxies.length>0&&<>
    <Text style={s.sectionKicker}>FUND DATA BASIS</Text>
@@ -122,6 +123,20 @@ function FundClassificationEvidence({portfolio,funds,showProxies=true,showMandat
       p.Unclassified_Pct==null?"Not quantified":pctCell(p.Unclassified_Pct)+" unclassified"]};})}/>
    {mandates.map(f=><Text key={f.id} style={s.note}>{f.profile!.Mandate_As_Of?"Mandate source date: "+f.profile!.Mandate_As_Of+". ":""}Source: {f.profile!.Mandate_Source||"not recorded"}. {f.profile!.Mandate_Notes||"No numeric asset allocation is inferred from this mandate."}</Text>)}
    </>}
+  </>}
+  {unsplit.length>0&&<>
+   <Text style={s.sectionKicker}>UNCLASSIFIED FUND DATA</Text>
+   <Text style={s.sectionTitle}>Numeric Asset Allocation Unavailable</Text>
+   {compact?unsplit.map(f=>{const p=f.profile!;return <Text key={f.id} style={{fontSize:6.4,lineHeight:1.2,marginBottom:2}}>
+    {p.Fund_Name}: {p.Unclassified_Pct==null?"Exposure not quantified":pctCell(p.Unclassified_Pct)+" unclassified"}; factsheet {p.Factsheet_Date||"date unavailable"}{p.Allocation_As_Of?"; allocation date "+p.Allocation_As_Of:""}. Source: {p.Allocation_Source_URL||p.Allocation_Source||"not recorded"}. {p.Allocation_Notes||"No exact asset mix has been published."}
+   </Text>;}) : <Table dense headers={["FUND","UNKNOWN","FACTSHEET / REPORTING DATE","OFFICIAL SOURCE"]}
+    widths={["25%","14%","23%","38%"]}
+    rows={unsplit.map(f=>{const p=f.profile!;return {cells:[p.Fund_Name,
+      p.Unclassified_Pct==null?"Not quantified":pctCell(p.Unclassified_Pct),
+      (p.Factsheet_Date||"Date unavailable")+(p.Allocation_As_Of?" / "+p.Allocation_As_Of:""),
+      p.Allocation_Source_URL||p.Allocation_Source||"Not recorded"]};})}/>
+   }
+   {unsplit.map(f=><Text key={f.id} style={s.note}>{f.profile!.Allocation_Notes||"Numeric fund allocation is unavailable; this exposure stays unclassified."}</Text>)}
   </>}
  </View>;
 }

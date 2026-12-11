@@ -57,12 +57,15 @@ test("Blank percentages stay unknown and default new profiles to unclassified ba
 });
 test("Fund profile parsing preserves allocation, risk and holdings provenance",()=>{
  const evidence={...fund,Allocation_Source:"https://provider.example/factsheet.pdf",
+  Allocation_Source_URL:"https://provider.example/factsheet.pdf",Allocation_Source_Import_ID:"import-123",
   Allocation_As_Of:"30 September 2026",Allocation_Notes:"Chart categories mapped without mixing reporting periods.",
   Top10_As_Of:"30 October 2026",Top10_Source:"https://provider.example/fund",
   Risk_Rating_Source:"https://provider.example/risk",Risk_Rating_Provenance:"Provider category 6; High Risk.",
   Risk_Rating_Verified_On:"2026-12-10"};
  const parsed=fundProfileSchema.parse(evidence);
  assert.equal(parsed.Allocation_Source,evidence.Allocation_Source);
+ assert.equal(parsed.Allocation_Source_URL,evidence.Allocation_Source_URL);
+ assert.equal(parsed.Allocation_Source_Import_ID,evidence.Allocation_Source_Import_ID);
  assert.equal(parsed.Allocation_As_Of,evidence.Allocation_As_Of);
  assert.equal(parsed.Allocation_Notes,evidence.Allocation_Notes);
  assert.equal(parsed.Top10_As_Of,evidence.Top10_As_Of);
@@ -72,6 +75,8 @@ test("Fund profile parsing preserves allocation, risk and holdings provenance",(
  assert.equal(parsed.Risk_Rating_Provenance,evidence.Risk_Rating_Provenance);
  assert.equal(parsed.Risk_Rating_Verified_On,evidence.Risk_Rating_Verified_On);
  const pasted=parseFundPaste(JSON.stringify(evidence));
+ assert.equal(pasted.Allocation_Source_URL,evidence.Allocation_Source_URL);
+ assert.equal(pasted.Allocation_Source_Import_ID,evidence.Allocation_Source_Import_ID);
  assert.equal(pasted.Top10_As_Of,evidence.Top10_As_Of);
  assert.equal(pasted.Risk_Rating_Provenance,evidence.Risk_Rating_Provenance);
 });
@@ -96,6 +101,7 @@ test("Qualitative mandates retain evidence without becoming numeric allocation",
  assert.deepEqual(parsed.Mandate_Assets,mandate.Mandate_Assets);
  assert.deepEqual(pasted.Mandate_Assets,mandate.Mandate_Assets);
  assert.equal(pasted.Mandate_Category,mandate.Mandate_Category);
+ assert.ok(profileWarnings(parsed).some(w=>w.includes("Numeric asset allocation is unavailable")));
  const x=computeLookThrough(record,[{...entries[0],profile:parsed}]);
  assert.equal(x.unclassified,100000);
  assert.equal(x.equity,0);

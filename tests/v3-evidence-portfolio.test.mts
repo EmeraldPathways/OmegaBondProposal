@@ -77,6 +77,8 @@ test("All five PDF formats render evidence-backed funds and disclose incomplete 
    assert.match(content,/240,000/,format.id+" portfolio valuation");
    assert.match(content,/Aviva Fix Alloc ESG 80|Aviva Fixed ESG 80/,format.id+" mapped holding");
   }
+  assert.match(content,/Numeric Asset Allocation Unavailable/,format.id+" names the unsplit fund data clearly");
+  assert.match(content,/Aviva AIMS Target Return Series B/,format.id+" retains the unsplit fund in the disclosure");
   if(format.id==="dossier"){
    assert.match(content,/Unclassified \/ Not Disclosed/);
    assert.match(content,/Other \(Published\)/);
