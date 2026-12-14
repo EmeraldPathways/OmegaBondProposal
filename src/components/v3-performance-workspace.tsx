@@ -6,7 +6,7 @@ import {ArrowDownToLine,CheckCircle2,FileSpreadsheet,FileText,RefreshCw,Save,Upl
 import {type V3Portfolio,type V3PortfolioSaved,type V3Holding,type V3Policy,portfolioAnalysis} from "@/lib/v3-portfolio";
 import V3FundEditor from "@/components/v3-fund-editor";
 import {assignHoldingFund,holdingMappingStatus,autoMatchUnmapped,preserveImportedMappings,proposeFundMatch,requiresHoldingMatch} from "@/lib/v3-fund-mapping";
-import {ASSET,GICS,REGION,type FundEntry,performanceSummary,sumProfile,computeLookThrough,portfolioRiskEvidence} from "@/lib/v3-fund-profiles";
+import {ASSET,GICS,REGION,type FundEntry,performanceSummary,sumProfile} from "@/lib/v3-fund-profiles";
 import {V3_REPORT_FORMATS,reportFilename,type V3ReportMode} from "@/lib/v3-report-formats";
 
 const today=()=>{
@@ -17,7 +17,6 @@ const today=()=>{
 const empty=():V3Portfolio=>({clientName:"",valuationDate:today(),sourceFilename:"",reportMode:"dossier",ownershipMode:"as-listed",consolidation:"policy_fund",
   holdings:[],policies:[]});
 const euro=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
-const pct=(n:number|null|undefined)=>n==null?"Not available":Number(n).toFixed(2)+"%";
 const simple=(v:string)=>v.trim().toLowerCase().replace(/\s+/g," ");
 type FundOption=FundEntry;
 type SavedReport={id:string;reportType:string;filename:string;valuationDate:string;createdAt:string};
@@ -47,13 +46,6 @@ export default function V3PerformanceWorkspace(){
   const previewVersion=body+JSON.stringify(approvedFunds.filter(f=>f.profile));
   const review=useMemo(()=>portfolioAnalysis(portfolio),[portfolio]);
   const perf=useMemo(()=>performanceSummary(portfolio),[portfolio]);
-  const lookThrough=useMemo(()=>computeLookThrough(portfolio,approvedFunds),[portfolio,approvedFunds]);
-  const portfolioWorkbookFunds=useMemo(()=>{
-    const values=new Map<string,number>();
-    for(const holding of portfolio.holdings)if(holding.mappedFundId)values.set(holding.mappedFundId,(values.get(holding.mappedFundId)??0)+holding.value);
-    return approvedFunds.filter(f=>Boolean(f.profile?.Portfolio_Source_File)&&values.has(f.id))
-      .map(f=>({fund:f,value:values.get(f.id)??0,profile:f.profile!}));
-  },[portfolio.holdings,approvedFunds]);
   useEffect(()=>{
     let active=true;
     fetch("/api/v3/funds",{credentials:"same-origin",cache:"no-store"})
@@ -452,47 +444,7 @@ export default function V3PerformanceWorkspace(){
         </tr>)}
         </tbody></table></div>:<div className="omega-v3-mapping-complete" role="status"><CheckCircle2 size={16}/> All {portfolio.holdings.length} holdings are matched. No further matching is required.</div>}
     </section>}
-    {portfolio.holdings.length>0&&fundsLoaded&&<section className="panel padded omega-v3-section">
-      <div className="omega-v3-section-head"><div>
-        <span className="eyebrow">04 · PORTFOLIO LOOK-THROUGH</span><h2>Portfolio look-through &amp; published fund performance</h2>
-        <p className="muted">The 14 December workbook values feed this portfolio view and the PDF. Workbook fields are stored separately from approved fund-profile data.</p>
-      </div></div>
-      <div className="omega-v3-look-grid">
-        <div><h3>Asset allocation (% of portfolio)</h3><div className="table-scroll"><table className="data-table omega-v3-table omega-v3-look-table">
-          <thead><tr><th>Asset class</th><th>Value</th><th>Allocation</th></tr></thead><tbody>
-            {[["Equity",lookThrough.equity],["Bonds",lookThrough.bonds],["Property",lookThrough.property],["Alternatives",lookThrough.alts],["Cash / money market",lookThrough.cash],["Published Other",lookThrough.other],["Unclassified",lookThrough.unclassified]].map(([label,value])=><tr key={String(label)}>
-              <td>{String(label)}</td><td className="omega-v3-money">{euro(Number(value))}</td><td>{pct(lookThrough.total?Number(value)/lookThrough.total*100:0)}</td></tr>)}
-          </tbody></table></div></div>
-        <div><h3>Workbook whole-fund regional mix</h3><div className="table-scroll"><table className="data-table omega-v3-table omega-v3-look-table">
-          <thead><tr><th>Region</th><th>Value</th><th>Allocation</th></tr></thead><tbody>
-            {lookThrough.portfolioRegions.map(region=><tr key={region.name}><td>{region.name}</td><td className="omega-v3-money">{euro(region.value)}</td><td>{pct(region.pct)}</td></tr>)}
-            <tr><td>Not disclosed / unmatched</td><td className="omega-v3-money">{euro(lookThrough.unclassifiedPortfolioRegion)}</td><td>{pct(lookThrough.total?lookThrough.unclassifiedPortfolioRegion/lookThrough.total*100:0)}</td></tr>
-          </tbody></table></div></div>
-        <div><h3>Published fund returns</h3><div className="table-scroll"><table className="data-table omega-v3-table omega-v3-look-table">
-          <thead><tr><th>Period</th><th>Weighted figure</th><th>Portfolio covered</th></tr></thead><tbody>
-            {lookThrough.publishedReturns.map(item=><tr key={item.period}><td>{item.period}</td><td>{item.returnPct==null?"Not available":pct(item.returnPct)}</td><td>{pct(item.coveragePct)}</td></tr>)}
-          </tbody></table></div><p className="omega-v3-profile-note">Indicative allocation-weighted averages of published fund returns; not a time-weighted client-portfolio return. Return basis: {lookThrough.portfolioReturnBasisStatus}.</p>
-          <p className="omega-v3-profile-note">Weighted portfolio risk: {lookThrough.weightedPortfolioRisk==null?"Not available":lookThrough.weightedPortfolioRisk.toFixed(2)+" / 7"}; coverage {pct(lookThrough.portfolioRiskCoveragePct)}. Verified profile ratings take precedence, followed by third-party ratings (not provider verified), then workbook ratings. Third-party coverage {pct(lookThrough.total?lookThrough.thirdPartyRiskCovered/lookThrough.total*100:0)}; workbook fallback coverage {pct(lookThrough.total?lookThrough.workbookRiskCovered/lookThrough.total*100:0)}.</p></div>
-        <div><h3>Largest sourced equity sectors (GICS)</h3><div className="table-scroll"><table className="data-table omega-v3-table omega-v3-look-table">
-          <thead><tr><th>Sector</th><th>Portfolio value</th><th>% of equity</th></tr></thead><tbody>
-            {lookThrough.sectors.slice(0,8).map(sector=><tr key={sector.name}><td>{sector.name}</td><td className="omega-v3-money">{euro(sector.value)}</td><td>{pct(sector.equityPct)}</td></tr>)}
-          </tbody></table></div><p className="omega-v3-profile-note">Workbook “Sector Breakdown Detail” remains source text; it is not treated as GICS because it may include bonds and other asset classes.</p></div>
-      </div>
-      <p className="fineprint">Workbook Europe / US / Asia / Region Other figures use the source workbook’s whole-fund denominator. Equity-only regional and GICS look-through continues to use the fund profile data. Missing values are shown as undisclosed, not zero.</p>
-      {portfolioWorkbookFunds.length>0&&<div className="omega-v3-workbook-details"><h3>Fund-level source detail, sector breakdown &amp; liquidity notes</h3>
-        {portfolioWorkbookFunds.map(({fund,value,profile})=>{
-          const riskEvidence=portfolioRiskEvidence(profile);
-          return <article className="omega-v3-profile-note" key={fund.id}>
-            <strong>{fund.provider} · {fund.name}</strong> — {euro(value)} held. Source asset total: {pct(profile.Portfolio_Asset_Total_Pct)}; workbook unclassified: {pct(profile.Portfolio_Unclassified_Pct)}; risk: {riskEvidence.selectedRating==null?"Not available":riskEvidence.selectedRating+"/7 "+riskEvidence.selectedSource}{riskEvidence.selectedRating!=null&&riskEvidence.workbookRating!=null&&riskEvidence.selectedRating!==riskEvidence.workbookRating?" · workbook reports "+riskEvidence.workbookRating+"/7 (conflict retained)":""}.
-            {profile.Portfolio_Raw_Unclassified_Pct!=null&&profile.Portfolio_Raw_Unclassified_Pct!==profile.Portfolio_Unclassified_Pct&&<p><b>Source residual / adjustment:</b> {pct(profile.Portfolio_Raw_Unclassified_Pct)}. This source residual is retained for audit and is not treated as an asset holding. {profile.Portfolio_Asset_Adjustment_Notes??""}</p>}
-            {profile.Portfolio_Regional_Breakdown_Detail&&<p><b>Regional breakdown detail:</b> {profile.Portfolio_Regional_Breakdown_Detail}</p>}
-            {profile.Portfolio_Sector_Breakdown_Detail&&<p><b>Sector breakdown detail:</b> {profile.Portfolio_Sector_Breakdown_Detail}</p>}
-            {profile.Portfolio_Analysis_Liquidity_Notes&&<p><b>Portfolio analysis &amp; liquidity notes:</b> {profile.Portfolio_Analysis_Liquidity_Notes}</p>}
-            <p>Source: {profile.Portfolio_Source_File}, row {profile.Portfolio_Source_Row??"—"}; data received {profile.Portfolio_Data_Received_On??"—"}; return reporting date {profile.Portfolio_Return_Reporting_Date??"not stated"}; quote basis {profile.Portfolio_Return_Quote_Basis??"not stated"}. These source details are displayed as supplied and are not converted into GICS data.</p>
-          </article>;
-        })}
-      </div>}
-    </section>}
+
     <section className="pdf-document-section omega-report-pdf omega-v3-preview" id="v3-pdf-preview">
       <div className="pdf-toolbar"><div className="pdf-toolbar-label"><FileText size={18}/><div>
         <strong>Omega A4 report preview</strong><span>Original Omega PDF branding, with the condensed tables from your HTML.</span>

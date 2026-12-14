@@ -86,12 +86,13 @@ test("All five PDF formats render evidence-backed funds and disclose incomplete 
    assert.match(content,/Other \(Published\)/);
    assert.match(content,/Risk Rating/);
   }
-  assert.match(content,/Published Fund Data & Method Notes/,format.id+" includes the workbook-only portfolio data section");
+  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Portfolio Asset Allocation & Risk by Fund|Source Breakdown Detail & Portfolio Analysis \/ Liquidity Notes/,
+   format.id+" omits the workbook appendix and any following pages");
   await task.destroy();
  }
 });
 
-test("All five PDF formats retain the workbook sector detail, liquidity notes, source total and risk conflict",async()=>{
+test("All five PDF formats omit the workbook data appendix and its following detail",async()=>{
  const name="Illustrative Workbook Balanced Fund";
  const sourceProfile={...emptyFundProfile(),Provider:"Aviva",Fund_Name:name,
   Risk_Rating:5,Risk_Rating_Status:"Verified" as const,
@@ -117,17 +118,13 @@ test("All five PDF formats retain the workbook sector detail, liquidity notes, s
   assert.ok(pdf.numPages>=format.pages,format.id+" retains all base sections");
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  assert.match(content,/99\.50%/,format.id+" shows the workbook asset total");
-  assert.match(content,/Risk rating: 5\/7 verified profile/i,format.id+" preserves the verified profile rating");
-  assert.match(content,/workbook reports 4\/7 and the conflict is retained for review/i,format.id+" keeps verified rating precedence and discloses a conflict");
-  assert.match(content,/Financials 17%; Corporate bonds 39\.5%; Other 43\.5%/i,format.id+" retains source sector text without GICS conversion");
-  assert.match(content,/Daily dealing; settlement generally T\+3/i,format.id+" retains liquidity notes");
-  assert.match(content,/30 September 2026/i,format.id+" retains the return reporting date");
+  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Portfolio Asset Allocation & Risk by Fund|Source Breakdown Detail & Portfolio Analysis \/ Liquidity Notes|Daily dealing; settlement generally T\+3/i,
+   format.id+" omits this page and all later workbook-detail pages");
   await task.destroy();
  }
 });
 
-test("All five PDF formats use the requested third-party IRIS rating and retain the workbook conflict",async()=>{
+test("All five PDF formats omit appendix-only portfolio-risk details",async()=>{
  const name="New Ireland Passive IRIS 2033";
  const profile={...emptyFundProfile(),Provider:"New Ireland",Fund_Name:name,
   Risk_Rating:3,Risk_Rating_Status:"Unverified" as const,
@@ -148,9 +145,10 @@ test("All five PDF formats use the requested third-party IRIS rating and retain 
   const pdf=await task.promise;
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  assert.match(content,/Weighted portfolio risk: 3\.00 \/ 7/i,format.id+" weights the third-party rating");
-  assert.match(content,/3\/7 third-party \(not provider verified\)/i,format.id+" labels the source rating");
-  assert.match(content,/workbook reports 4\/7 and the conflict is retained for review/i,format.id+" preserves the workbook value");
+  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Weighted portfolio risk: 3\.00 \/ 7|3\/7 third-party \(not provider verified\)|workbook reports 4\/7 and the conflict is retained for review/i,
+   format.id+" omits the removed appendix details");
+  if(format.id==="performance")assert.match(content,/3\*.*Third-party or workbook-reported rating; not provider verified/s,
+   "the retained holdings page explains its asterisked rating");
   await task.destroy();
  }
 });
@@ -240,7 +238,6 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  const missing=allFunds.filter(f=>!compressed.includes(f.name.toLowerCase().replace(/[^a-z0-9]/g,"")));
  assert.deepEqual(missing.map(f=>f.name),[],`${pdf.numPages} pages, missing holdings`);
  assert.match(text,/Workbook Whole-Fund Regional Mix|Workbook whole-fund regional figures/i);
- assert.match(text,/Portfolio analysis & liquidity notes:/i);
- assert.match(text,/Sector breakdown detail:/i);
+ assert.doesNotMatch(text,/Published Fund Data & Method Notes|Portfolio analysis & liquidity notes:|Sector breakdown detail:/i);
  await task.destroy();
 });

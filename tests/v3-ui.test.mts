@@ -90,13 +90,10 @@ test("Matching queue hides every mapped holding, without removing its data from 
  assert.match(source("src/lib/pdf/v3-performance-report.tsx"),/computeLookThrough\(portfolio,funds\)/);
 });
 
-test("Portfolio look-through renders only for a loaded portfolio, while the empty state stays uncluttered",()=>{
+test("Workbook look-through panel is omitted while portfolio editing and PDF preview remain",()=>{
  const ui=source("src/components/v3-performance-workspace.tsx");
  const html=renderToStaticMarkup(React.createElement(V3PerformanceWorkspace));
- assert.match(ui,/portfolio\.holdings\.length>0&&fundsLoaded/);
- assert.match(ui,/Portfolio look-through &amp; published fund performance/);
- assert.match(ui,/Workbook whole-fund regional mix/);
- assert.match(ui,/Fund-level source detail, sector breakdown &amp; liquidity notes/);
+ assert.doesNotMatch(ui,/04 · PORTFOLIO LOOK-THROUGH|Portfolio look-through &amp; published fund performance|Workbook whole-fund regional mix|Fund-level source detail, sector breakdown &amp; liquidity notes/);
  assert.doesNotMatch(html,/04 · PORTFOLIO LOOK-THROUGH/);
  assert.doesNotMatch(ui,/05 · ACTUAL PERFORMANCE/);
  assert.doesNotMatch(html,/04 · PORTFOLIO LOOK-THROUGH/);
@@ -112,4 +109,5 @@ test("Portfolio look-through renders only for a loaded portfolio, while the empt
  const pdf=source("src/lib/pdf/v3-performance-report.tsx");
  assert.match(pdf,/performanceSummary\(portfolio\)/);
  assert.match(pdf,/computeLookThrough\(portfolio,funds\)/);
+ assert.doesNotMatch(pdf,/Published Fund Data & Method Notes/);
 });

@@ -21,7 +21,7 @@ test("Omega's compact V3 performance and holdings PDF renders valid PDF bytes",a
   assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
 });
 
-test("Omega's compact PDF handles a full 29-holding workbook with variable source detail pages",async()=>{
+test("Omega's compact PDF ends after its performance and holdings pages",async()=>{
   const holdings=Array.from({length:29},(_,i)=>({
     id:"holding-"+i,provider:"Aviva",owner:"Illustrative Client",policyNumber:"001234",
     fundName:"Illustrative Balanced Fund Option "+String(i+1),
@@ -32,10 +32,10 @@ test("Omega's compact PDF handles a full 29-holding workbook with variable sourc
   assert.equal(data.subarray(0,5).toString("ascii"),"%PDF-");
   assert.ok(data.byteLength>1500);
   const pages=data.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
-  assert.ok(pages.length>=3,"A 29-holding client report includes holdings and the portfolio data section.");
+  assert.equal(pages.length,2,"A 29-holding client report contains the two selected report pages only.");
 });
 
-test("Full dossier with 29 holdings and 11 policies includes variable portfolio data pages",async()=>{
+test("Full dossier ends after its four core report pages",async()=>{
  const providers=["Aviva","Zurich","New Ireland","Standard Life"];
  const holdings=Array.from({length:29},(_,i)=>({
    id:"row-"+i,provider:providers[i%4],owner:"Illustrative Client",
@@ -50,5 +50,5 @@ test("Full dossier with 29 holdings and 11 policies includes variable portfolio 
  const portfolio:V3Portfolio={...sample,reportMode:"dossier",holdings,policies};
  const pdf=await renderToBuffer(V3PerformancePdf({portfolio,funds:[]}));
  const pages=pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)??[];
- assert.ok(pages.length>=5,"29 holdings / 11 policies retain the dossier sections and portfolio data page.");
+ assert.equal(pages.length,4,"29 holdings / 11 policies do not add the removed appendix pages.");
 });
