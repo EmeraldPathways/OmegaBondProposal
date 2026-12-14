@@ -275,6 +275,30 @@ test("All 102 workbook fund updates pass the profile schema and preserve their s
  }
 });
 
+test("The five newly supplied workbook rows use four whole-fund regions and retain unverified data status",()=>{
+ const source=JSON.parse(readFileSync(new URL("../audit/portfolio-lookup-update-2026-12-14-updated-workbook.json",import.meta.url),"utf8"));
+ assert.equal(source.updates.length,5);
+ const aims=source.updates.find((item:{fund_id:string})=>item.fund_id==="aviva-6fc0579359efc77f");
+ assert.ok(aims);
+ const aimsProfile=fundProfileSchema.parse({...emptyFundProfile(),Provider:aims.provider,Fund_Name:aims.fund_name,...aims.portfolio_fields_only_patch});
+ assert.equal(aimsProfile.Portfolio_Asset_Status,"Unverified");
+ assert.equal(aimsProfile.Portfolio_Unclassified_Pct,100);
+ assert.equal(aimsProfile.Portfolio_Region_Unclassified_Pct,100);
+ assert.ok(aimsProfile.Portfolio_Region_Europe_Pct===null&&aimsProfile.Portfolio_Region_US_Pct===null&&aimsProfile.Portfolio_Region_Asia_Pct===null&&aimsProfile.Portfolio_Region_Other_Pct===null);
+ assert.equal(aimsProfile.Portfolio_Regional_Breakdown_Detail,undefined);
+ for(const update of source.updates){
+  const parsed=fundProfileSchema.parse({...emptyFundProfile(),Provider:update.provider,Fund_Name:update.fund_name,...update.portfolio_fields_only_patch});
+  const effectiveTotal=PORTFOLIO_ASSET.reduce((sum,key)=>sum+Number(parsed[key]??0),0)*(parsed.Portfolio_Asset_Normalization_Factor??1);
+  assert.ok(Math.abs(effectiveTotal-100)<.21,update.fund_name+" effective percentage total");
+  const regions=[parsed.Portfolio_Region_Europe_Pct,parsed.Portfolio_Region_US_Pct,parsed.Portfolio_Region_Asia_Pct,parsed.Portfolio_Region_Other_Pct];
+  if(regions.every(value=>value!==null))assert.ok(Math.abs(regions.reduce((sum,value)=>sum+Number(value),0)-100)<.21,update.fund_name+" four-region total");
+ }
+ const conflicted=source.updates.find((item:{fund_id:string})=>item.fund_id==="aviva-204f484ddbad034e");
+ const conflictingProfile=fundProfileSchema.parse({...fund,Risk_Rating:conflicted.existing_verified_risk,Portfolio_Risk_Rating:conflicted.portfolio_fields_only_patch.Portfolio_Risk_Rating});
+ assert.equal(conflictingProfile.Risk_Rating,conflicted.existing_verified_risk);
+ assert.equal(portfolioRiskEvidence(conflictingProfile).selectedRating,conflicted.existing_verified_risk);
+});
+
 test("Workbook risk is used only as fallback and a conflict never overwrites a verified rating",()=>{
  const portfolioProfile={...fund,Risk_Rating:5,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Risk_Rating:4};
  const verified=computeLookThrough(record,[{...entries[0],profile:portfolioProfile}]);

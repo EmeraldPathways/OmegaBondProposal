@@ -1,0 +1,67 @@
+{
+  "applied_on": "2026-12-14",
+  "source_file": "Fund_Lookup_Table Updated.xlsx",
+  "database": {
+    "project_id": "morning-cell-31036541",
+    "branch_id": "br-gentle-sunset-bgskx5k2",
+    "database": "neondb",
+    "profile_table": "public.v3_fund_profiles"
+  },
+  "snapshot": {
+    "name": "before-updated-fund-lookup-2026-12-14",
+    "id": "snap-super-wave-bgdv94w4",
+    "created_at": "2026-12-14T14:46:23Z"
+  },
+  "backup": {
+    "table": "public.v3_fund_profiles_backup_portfolio_lookup_20261214",
+    "backup_batch_id": "updated-fund-lookup-2026-12-14",
+    "full_profiles_backed_up": 5
+  },
+  "updated_profiles": [
+    {
+      "fund_id": "aviva-6fc0579359efc77f",
+      "version_after": 5
+    },
+    {
+      "fund_id": "aviva-953c0e3c23502fd9",
+      "version_after": 4
+    },
+    {
+      "fund_id": "aviva-204f484ddbad034e",
+      "version_after": 4
+    },
+    {
+      "fund_id": "aviva-2824cc841be19c5f",
+      "version_after": 4
+    },
+    {
+      "fund_id": "zurich-99132aa0f0302320",
+      "version_after": 4
+    }
+  ],
+  "verification": {
+    "active_funds": 107,
+    "funds_with_portfolio_source": 107,
+    "four_numeric_region_buckets_complete": 106,
+    "fully_unclassified_region_rows": 1,
+    "workbook_risk_ratings_present": 107,
+    "new_workbook_asset_sums_reconciled": 5,
+    "portfolio_namespace_asset_sums_operationally_reconcile": 107,
+    "legacy_verified_ratings_preserved_on_updated_profiles": 5,
+    "legacy_asset_values_preserved_on_updated_profiles": 5,
+    "all_other_profile_fields_unchanged_on_updated_profiles": 5,
+    "new_rows_with_granular_region_breakdown_text": 0,
+    "asset_totals": {
+      "complete_with_residual_at_or_below_0.2_pct": 104,
+      "partial_unclassified_residual_above_0.2_pct": 2,
+      "fully_unclassified": 1
+    },
+    "risk_conflicts_preserved": 3
+  },
+  "notes": [
+    "Workbook percentage fractions were stored as percentage points; no GICS values were inferred from blended sector text.",
+    "Four regional values were stored only for Europe, US, Asia, and Region Other. AIMS geography remains undisclosed.",
+    "Three workbook risk ratings differ from existing provider-verified profile ratings. Existing verified ratings remain the calculation source; workbook ratings are retained separately as reported evidence.",
+    "No code was deployed or pushed in this update. The requested fund data was applied to the live Neon default branch; the tested application changes are local and await release."
+  ]
+}

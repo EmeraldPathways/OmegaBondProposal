@@ -34,7 +34,7 @@ export const fundProfileSchema=z.object({
   Portfolio_Source_Row:z.number().int().positive().optional(),
   Portfolio_Source_File:z.string().trim().max(240).optional(),
   Portfolio_Data_Received_On:z.string().trim().max(40).optional(),
-  Portfolio_Asset_Status:z.enum(["Reported","Reconciled"]).optional(),
+  Portfolio_Asset_Status:z.enum(["Reported","Reconciled","Unverified"]).optional(),
   Portfolio_Asset_Total_Pct:nullablePercent,
   Portfolio_Raw_Unclassified_Pct:z.number().finite().min(-100).max(100).nullable().optional(),
   Portfolio_Asset_Normalization_Factor:z.number().finite().positive().max(2).optional(),

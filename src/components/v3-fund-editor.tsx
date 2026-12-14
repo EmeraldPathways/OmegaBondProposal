@@ -162,10 +162,9 @@ export default function V3FundEditor({funds,selectedId,onSaved,onClose}:Props){
       </div>
       {form.Portfolio_Source_File&&<div className="omega-fund-modal-section">
         <div className="omega-fund-section-title"><strong>Portfolio look-through &amp; performance data · read only</strong></div>
-        <p className="fineprint">{form.Portfolio_Source_File} · workbook row {form.Portfolio_Source_Row??"—"} · received {form.Portfolio_Data_Received_On??"date unavailable"} · {form.Portfolio_Asset_Status??"reported"}</p>
+        <p className="fineprint">{form.Portfolio_Source_File} · workbook row {form.Portfolio_Source_Row??"—"} · received {form.Portfolio_Data_Received_On??"date unavailable"} · {form.Portfolio_Asset_Status??"status not recorded"}</p>
         <p className="fineprint">Asset mix (% of fund): Equity {form.Portfolio_Equity_Pct??"—"}, Bonds {form.Portfolio_Bonds_Pct??"—"}, Property {form.Portfolio_Property_Pct??"—"}, Alternatives {form.Portfolio_Alternatives_Pct??"—"}, Cash {form.Portfolio_Cash_Pct??"—"}, Published Other {form.Portfolio_Published_Other_Pct??"—"}, Unclassified {form.Portfolio_Unclassified_Pct??"—"}, source total {form.Portfolio_Asset_Total_Pct??"—"}.</p>
         <p className="fineprint">Whole-fund regions: Europe {form.Portfolio_Region_Europe_Pct??"—"}, US {form.Portfolio_Region_US_Pct??"—"}, Asia {form.Portfolio_Region_Asia_Pct??"—"}, Region Other {form.Portfolio_Region_Other_Pct??"—"}, unclassified {form.Portfolio_Region_Unclassified_Pct??"—"}. Workbook risk: {form.Portfolio_Risk_Rating??"—"} / 7. Returns: 1Y {form.Portfolio_Return_1Y_Pct??"—"}%, 3Y annualised {form.Portfolio_Return_3Y_Ann_Pct??"—"}%, 5Y annualised {form.Portfolio_Return_5Y_Ann_Pct??"—"}%, 10Y annualised {form.Portfolio_Return_10Y_Ann_Pct??"—"}% · {form.Portfolio_Return_Quote_Basis??"basis not stated"}.</p>
-        {form.Portfolio_Regional_Breakdown_Detail&&<p className="fineprint"><strong>Regional detail:</strong> {form.Portfolio_Regional_Breakdown_Detail}</p>}
         {form.Portfolio_Sector_Breakdown_Detail&&<p className="fineprint"><strong>Sector detail:</strong> {form.Portfolio_Sector_Breakdown_Detail}</p>}
         {form.Portfolio_Analysis_Liquidity_Notes&&<p className="fineprint"><strong>Portfolio analysis &amp; liquidity:</strong> {form.Portfolio_Analysis_Liquidity_Notes}</p>}
       </div>}
