@@ -3,7 +3,7 @@
  * Ratings and source notes originate from "Funds rating .docx".
  * Provider scales are NOT independently calibrated or comparable.
  * Original parsed factsheet values in Neon are not overwritten.
- * 106 ratings available; New Ireland Passive IRIS 2033 is unverified.
+ * 106 provider-sourced ratings and one third-party rating are available.
  */
 export type RiskProvider="Aviva"|"New Ireland"|"Standard Life"|"Zurich";
 export type FundRiskEntry={
@@ -12,6 +12,7 @@ export type FundRiskEntry={
   rating:number|null;
   source:string;
   asOf:string;
+  verification?:"Third-party";
 };
 const PROVIDER_SOURCE:Record<RiskProvider,{source:string;asOf:string}>={
   "Aviva":{
@@ -84,7 +85,9 @@ export const FUND_RISK_DATA:readonly FundRiskEntry[]=[
   {provider:"New Ireland",name:"New Ireland PRIME 4",rating:4,...PROVIDER_SOURCE["New Ireland"]},
   {provider:"New Ireland",name:"New Ireland PRIME 5",rating:5,...PROVIDER_SOURCE["New Ireland"]},
   {provider:"New Ireland",name:"New Ireland PRIME Equities",rating:6,...PROVIDER_SOURCE["New Ireland"]},
-  {provider:"New Ireland",name:"New Ireland Passive IRIS 2033",rating:null,...PROVIDER_SOURCE["New Ireland"]},
+  {provider:"New Ireland",name:"New Ireland Passive IRIS 2033",rating:3,
+    source:"PensionWise third-party lifecycle rating (not confirmed by New Ireland): https://www.pensionwise.ie/funds/new-ireland-new-ireland-retirement-fund-iris-2033",
+    asOf:"16 November 2026",verification:"Third-party"},
   {provider:"New Ireland",name:"New Ireland Pension Innovator",rating:6,...PROVIDER_SOURCE["New Ireland"]},
   {provider:"New Ireland",name:"New Ireland Pension Passive Multi-Asset",rating:5,...PROVIDER_SOURCE["New Ireland"]},
   {provider:"New Ireland",name:"New Ireland Pru Cautious",rating:3,...PROVIDER_SOURCE["New Ireland"]},
@@ -152,7 +155,7 @@ export function getFundRiskRating(fund:{provider:string;name:string}):FundRiskEn
 }
 export function riskRatingLabel(fund:{provider:string;name:string}):string{
   const entry=getFundRiskRating(fund);
-  return entry?.rating==null?"Not verified":entry.rating+"/7";
+  return entry?.rating==null?"Not verified":entry.rating+"/7"+(entry.verification==="Third-party"?" (third-party)":"");
 }
 export const RISK_RATING_CAVEAT=
   "Risk ratings are provider-specific 1–7 scales and are not directly comparable between insurers; dates may differ.";

@@ -159,6 +159,8 @@ function FundRiskScale({fund}:{fund:WorkbookProposalFund}){
     </Svg>
     {rating===null?<Text style={{fontSize:6.5,color:color.muted}}>
       Not verified
+    </Text>:getFundRiskRating(fund)?.verification==="Third-party"?<Text style={{fontSize:6.2,color:color.muted}}>
+      Third-party source
     </Text>:null}
   </View>;
 }

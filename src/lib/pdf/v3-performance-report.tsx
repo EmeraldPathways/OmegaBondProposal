@@ -2,7 +2,7 @@ import React from "react";
 import {Document,Page,View,Text,Svg,Path,Rect,StyleSheet} from "@react-pdf/renderer";
 import {OMEGA_LOGO_PATHS} from "@/lib/branding/omega-logo-paths";
 import {type V3Portfolio,portfolioAnalysis} from "@/lib/v3-portfolio";
-import {type FundEntry,computeLookThrough,performanceSummary,riskLabel} from "@/lib/v3-fund-profiles";
+import {type FundEntry,computeLookThrough,performanceSummary,riskLabel,portfolioRiskEvidence} from "@/lib/v3-fund-profiles";
 import {reportFormat} from "@/lib/v3-report-formats";
 
 export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
@@ -147,6 +147,81 @@ function Bars({name,value,portion}:{name:string;value:string;portion:number}){re
  <Text style={[s.cell,{width:"45%",textAlign:"right"}]}>{value}</Text>
 </View>;}
 
+function PortfolioWorkbookDataPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
+ const x=computeLookThrough(portfolio,funds);
+ const byId=new Map(funds.map(f=>[f.id,f] as const));
+ const selectedIds=[...new Set(portfolio.holdings.map(h=>h.mappedFundId).filter((id):id is string=>Boolean(id)))];
+ const selected=selectedIds.map(id=>byId.get(id)).filter((f):f is FundEntry=>Boolean(f?.profile));
+ const valueByFund=new Map<string,number>();
+ for(const holding of portfolio.holdings)if(holding.mappedFundId)valueByFund.set(holding.mappedFundId,(valueByFund.get(holding.mappedFundId)??0)+holding.value);
+ const pnum=(p:FundEntry["profile"],sourceKey:string,fallbackKey?:string)=>{
+  if(!p)return null;
+  const row=p as unknown as Record<string,unknown>,value=row[sourceKey]??(fallbackKey?row[fallbackKey]:null);
+  return value==null||!Number.isFinite(Number(value))?null:Number(value);
+ };
+ const shown=(value:number|null)=>value===null?"—":decimal(value);
+ const assetRows=selected.map(f=>{
+  const p=f.profile!,source=p as unknown as Record<string,unknown>;
+  const values=[
+   ["Equity",pnum(p,"Portfolio_Equity_Pct","Equity_Pct")],
+   ["Bonds",pnum(p,"Portfolio_Bonds_Pct","Bonds_Pct")],
+   ["Property",pnum(p,"Portfolio_Property_Pct","Property_Pct")],
+   ["Alternatives",pnum(p,"Portfolio_Alternatives_Pct","Alts_Pct")],
+   ["Cash",pnum(p,"Portfolio_Cash_Pct","Cash_Pct")],
+   ["Other",pnum(p,"Portfolio_Published_Other_Pct","Other_Pct")],
+   ["Unclassified",pnum(p,"Portfolio_Unclassified_Pct","Unclassified_Pct")]
+  ].map(([label,value])=>String(label)+" "+shown(value as number|null)).join(" · ");
+  const total=pnum(p,"Portfolio_Asset_Total_Pct")??values.split(" · ").reduce((sum,item)=>sum+(Number(item.match(/([\d.]+)%$/)?.[1])||0),0);
+  const basis=source.Portfolio_Source_File?"Workbook · "+String(source.Portfolio_Asset_Status??"reported"):String(p.Asset_Basis??"profile");
+  const riskEvidence=portfolioRiskEvidence(p);
+  const risk=riskEvidence.selectedRating===null?"—":String(riskEvidence.selectedRating)+(riskEvidence.selectedSource==="verified profile"?" · verified":riskEvidence.selectedSource.startsWith("third-party")?"*":"†");
+  return {cells:[p.Fund_Name,euros(valueByFund.get(f.id)??0),values,decimal(total),risk,basis]};
+ });
+ const returnRows=selected.map(f=>{const p=f.profile!;return {cells:[p.Fund_Name,
+  shown(pnum(p,"Portfolio_Return_1Y_Pct")),shown(pnum(p,"Portfolio_Return_3Y_Ann_Pct")),
+  shown(pnum(p,"Portfolio_Return_5Y_Ann_Pct")),shown(pnum(p,"Portfolio_Return_10Y_Ann_Pct")),
+  String((p as unknown as Record<string,unknown>).Portfolio_Return_Quote_Basis??"Not stated")]};});
+ const missingProfile=portfolio.holdings.filter(h=>!h.mappedFundId||!byId.get(h.mappedFundId)?.profile);
+ return <Page size="A4" wrap style={s.page}>
+  <Head tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DATA" title="Published Fund Data & Method Notes"
+   subtitle="The supplied lookup workbook contributes portfolio-specific allocations, whole-fund regional mix, return figures and source commentary."/>
+  <View style={s.strip}>
+   {x.publishedReturns.map(item=><Metric key={item.period} label={item.period+" weighted average"} value={item.returnPct===null?"Not available":decimal(item.returnPct)}/>) }
+  </View>
+  <Text style={s.note}>Coverage by period: {x.publishedReturns.map(item=>item.period+" "+item.coveragePct.toFixed(1)+"%").join(" · ")}. Return quote basis across the included funds: {x.portfolioReturnBasisStatus}. These are indicative allocation-weighted averages of published fund returns, not a time-weighted or money-weighted client portfolio return. Different source charge bases and reporting dates may apply.</Text>
+  <Text style={s.note}>Weighted portfolio risk: {x.weightedPortfolioRisk===null?"not available":x.weightedPortfolioRisk.toFixed(2)+" / 7"}; coverage {x.portfolioRiskCoveragePct.toFixed(1)}% of portfolio value. Verified profile ratings take precedence, followed by third-party ratings (not provider verified), then workbook-reported ratings. Third-party coverage: {pct(x.thirdPartyRiskCovered,x.total)}; workbook fallback coverage: {pct(x.workbookRiskCovered,x.total)}. * Third-party rating; † workbook-reported rating.</Text>
+  <Section n="01" title="Portfolio Asset Allocation & Risk by Fund"/>
+  <Table headers={["FUND","HOLDING VALUE","SOURCE ASSET ALLOCATION (% OF FUND)","SOURCE TOTAL","RISK (1–7)","DATA BASIS"]}
+   widths={["20%","12%","35%","10%","9%","14%"]} dense
+   rows={assetRows.length?assetRows:[{cells:["No matched fund profiles","—","—","—","—","—"]}]}/>
+  <Section n="02" title="Published Fund Performance"/>
+  <Table headers={["FUND","1 YEAR","3 YEAR ANNUALISED","5 YEAR ANNUALISED","10 YEAR ANNUALISED","RETURN QUOTE BASIS"]}
+   widths={["23%","10%","14%","14%","15%","24%"]} dense
+   rows={returnRows.length?returnRows:[{cells:["No matched fund profiles","—","—","—","—","—"]}]}/>
+  {missingProfile.length>0&&<Text style={s.note}>{missingProfile.length} portfolio holding(s) have no matched fund profile. Their value remains unclassified for fund-level look-through and is not assigned a return.</Text>}
+  <Text style={s.note}>The lookup workbook is dated 14 December 2026 by filename; it does not supply one common period-end date for every fund. Use the reporting dates stated in the fund notes where provided.</Text>
+  <Section n="03" title="Source Breakdown Detail & Portfolio Analysis / Liquidity Notes"/>
+  {selected.map(f=>{const p=f.profile!,source=p as unknown as Record<string,unknown>;
+    const riskEvidence=portfolioRiskEvidence(p);
+   const regional=String(source.Portfolio_Regional_Breakdown_Detail??"").trim();
+   const sector=String(source.Portfolio_Sector_Breakdown_Detail??"").trim();
+   const notes=String(source.Portfolio_Analysis_Liquidity_Notes??"").trim();
+   const adjustment=String(source.Portfolio_Asset_Adjustment_Notes??"").trim();
+   const sourceRow=source.Portfolio_Source_Row?" · workbook row "+String(source.Portfolio_Source_Row):"";
+   return <View key={f.id} style={{borderBottomWidth:.45,borderBottomColor:C.border,paddingVertical:4}}>
+    <Text style={[s.cell,s.cellBold,{fontSize:7.3}]}>{p.Fund_Name} · {euros(valueByFund.get(f.id)??0)} held{sourceRow}</Text>
+    <Text style={s.note}>Regional breakdown detail: {regional||"Not supplied in workbook."}</Text>
+    <Text style={s.note}>Sector breakdown detail: {sector||"Not supplied in workbook. No GICS sectors are inferred from this field."}</Text>
+    <Text style={s.note}>Portfolio analysis & liquidity notes: {notes||"Not supplied in workbook."}</Text>
+    <Text style={s.note}>Performance reporting date: {String(source.Portfolio_Return_Reporting_Date??"not stated in workbook")}; quote basis: {String(source.Portfolio_Return_Quote_Basis??"not stated")}. Risk rating: {riskEvidence.selectedRating===null?"not available":riskEvidence.selectedRating+"/7 "+riskEvidence.selectedSource}{riskEvidence.selectedRating!==null&&riskEvidence.workbookRating!==null&&riskEvidence.selectedRating!==riskEvidence.workbookRating?"; workbook reports "+riskEvidence.workbookRating+"/7 and the conflict is retained for review":""}.</Text>
+    {adjustment&&<Text style={s.note}>Allocation handling: {adjustment}</Text>}
+   </View>;
+  })}
+  <Text style={s.note}>Workbook whole-fund regional figures are kept separate from equity-only regional and GICS calculations. Sector Breakdown Detail is source text and may include bond sectors, cash, alternatives or whole-portfolio figures, so it is not automatically classified as GICS. Negative source residuals are not treated as negative holdings; any arithmetic normalization is disclosed above.</Text>
+  <Footer/>
+ </Page>;
+}
+
 function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
@@ -178,10 +253,18 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
   </View>
   <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
   <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
-  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in sourced company shares, "+euros(x.otherClassified)+" ("+pct(x.otherClassified,x.total)+") in other sourced assets, "+euros(x.proxyAsset)+" ("+pct(x.proxyAsset,x.total)+") in proxy or client-input allocations, and "+euros(x.unclassified)+" ("+pct(x.unclassified,x.total)+") unclassified.")}</Text></View>
+  {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in sourced company shares, "+euros(x.nonEquity)+" ("+pct(x.nonEquity,x.total)+") in identified non-equity assets (bonds, property, alternatives and cash), "+euros(x.other)+" ("+pct(x.other,x.total)+") in Published Other (not classified further), "+euros(x.proxyAsset)+" ("+pct(x.proxyAsset,x.total)+") in proxy or client-input allocations, and "+euros(x.unclassified)+" ("+pct(x.unclassified,x.total)+") unclassified.")}</Text></View>
   <Section n="01" title="Where Your Money Is Invested by Region & Asset Type"/>
   <Table headers={["REGION OR ASSET TYPE","DATA SOURCE","MAIN FUNDS CONTRIBUTING","VALUE (€)","% SHARE"]}
     widths={["24%","14%","40%","12%","10%"]} rows={regionRows}/>
+  <Section n="01A" title="Workbook Whole-Fund Regional Mix"/>
+  <Table headers={["SOURCE REGION","DENOMINATOR","ESTIMATED VALUE (€)","% OF PORTFOLIO"]}
+    widths={["34%","24%","22%","20%"]} rows={[
+      ...x.portfolioRegions.map(r=>({cells:[r.name,"Whole fund",euros(r.value),pct(r.value,x.total)]})),
+      {cells:["Not disclosed / not in workbook","Whole fund",euros(x.unclassifiedPortfolioRegion),pct(x.unclassifiedPortfolioRegion,x.total)]},
+      {cells:["Total portfolio","All holdings",euros(x.total),"100.00%"],bold:true}
+    ]}/>
+  <Text style={s.note}>These regional figures use the workbook’s whole-fund denominator. “Region Other” is the source label and may include global, cash, bond, or otherwise unallocated exposure; it is not redistributed to geographic regions. Equity-only regional look-through above uses the separate fund-profile regional fields.</Text>
   <FundClassificationEvidence portfolio={portfolio} funds={funds} showProxies={false} compact/>
   {x.unsplit>.01&&<Text style={s.note}>{pct(x.unsplit,x.total)} of the portfolio has proxy, client-input, un-split or unavailable fund profile information. These values are excluded from sourced asset, regional and sector totals. Published asset splits within 0.2 percentage points of 100% are proportionally normalised for euro calculations to offset source rounding.</Text>}
   <Footer/>
@@ -199,8 +282,9 @@ function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
         barPct:r.pct,barColor:C.wine})),
       {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
         barPct:x.total?x.equity/x.total*100:0,barColor:C.wine,bold:true},
-      {cells:["Identified Non-Equity & Published Other","",euros(x.otherClassified),pct(x.otherClassified,x.total),"—"],
-        barPct:x.total?x.otherClassified/x.total*100:0,barColor:"#647080"},
+      {cells:["Identified Non-Equity Assets","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
+        barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
+      ...(x.other>.01?[{cells:["Published Other (not classified further)","",euros(x.other),pct(x.other,x.total),"—"],barPct:x.total?x.other/x.total*100:0,barColor:"#8A748A"}]:[]),
       ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","",euros(x.proxyAsset),pct(x.proxyAsset,x.total),"—"],barPct:x.total?x.proxyAsset/x.total*100:0,barColor:"#B38B3C"}]:[]),
       ...(x.unclassified>.01?[{cells:["Unclassified Assets","",euros(x.unclassified),pct(x.unclassified,x.total),"—"],barPct:x.total?x.unclassified/x.total*100:0,barColor:"#888888"}]:[]),
       {cells:["Total Portfolio Allocation","",euros(x.total),"100.00%","100.00%"],
@@ -264,7 +348,7 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
   <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ % / BASIS","SOURCED EQUITY (€)","TOTAL (€)"]}
     widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows} dense/>
   {tag.includes("SECTOR & POLICY")&&<FundClassificationEvidence portfolio={portfolio} funds={funds} compact/>}
-  <Text style={s.note}>Look-through uses saved fund profiles and uploaded holdings. Unknown allocations are not safer assets. Weighted risk excludes {pct(x.unrated,x.total)} of assets without a source-verified numeric 1–7 rating; unverified stored numbers and qualitative labels are not included. The rating does not model diversification.</Text>
+  <Text style={s.note}>Look-through uses saved fund profiles and uploaded holdings. Unknown allocations are not safer assets. The verified risk profile excludes {pct(x.unrated,x.total)} of assets without a source-verified numeric 1–7 rating; unverified stored numbers and qualitative labels are not included in that score. The separate indicative portfolio-risk estimate can use a clearly labeled third-party rating, followed by a workbook-reported rating when no verified profile rating exists. Neither score models diversification.</Text>
   <Footer/>
  </Page>;
 }
@@ -357,8 +441,9 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
         barPct:r.pct,barColor:C.wine})),
       {cells:["Total Equity Sleeve","",euros(x.equity),pct(x.equity,x.total),"100.00%"],
         barPct:x.total?x.equity/x.total*100:0,bold:true,barColor:C.wine},
-      {cells:["Identified Non-Equity & Published Other","",euros(x.otherClassified),pct(x.otherClassified,x.total),"—"],
-        barPct:x.total?x.otherClassified/x.total*100:0,barColor:"#647080"},
+      {cells:["Identified Non-Equity Assets","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
+        barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
+      ...(x.other>.01?[{cells:["Published Other (not classified further)","",euros(x.other),pct(x.other,x.total),"—"],barPct:x.total?x.other/x.total*100:0,barColor:"#8A748A"}]:[]),
       ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","",euros(x.proxyAsset),pct(x.proxyAsset,x.total),"—"],barPct:x.total?x.proxyAsset/x.total*100:0,barColor:"#B38B3C"}]:[]),
       ...(x.unclassified>.01?[{cells:["Unclassified Assets","",euros(x.unclassified),pct(x.unclassified,x.total),"—"],barPct:x.total?x.unclassified/x.total*100:0,barColor:"#888888"}]:[]),
       {cells:["Total Portfolio","",euros(x.total),"100.00%","100.00%"],
@@ -401,20 +486,25 @@ export default function V3PerformancePdf({portfolio,funds=[]}:V3ReportProps){
  {format.id==="performance"?<>
    <PerformancePage portfolio={portfolio} compact/>
    <PerformanceHoldings portfolio={portfolio} funds={funds}/>
+   <PortfolioWorkbookDataPage portfolio={portfolio} funds={funds}/>
  </>:format.id==="combined"?<>
    <PageOne portfolio={portfolio} funds={funds} tag="OMEGA · COMBINED LOOK-THROUGH REPORT"/>
    <PageTwo portfolio={portfolio} funds={funds} tag="OMEGA · COMBINED LOOK-THROUGH REPORT"/>
+   <PortfolioWorkbookDataPage portfolio={portfolio} funds={funds}/>
  </>:format.id==="sector_policy"?<>
    <SectorSummaryPage portfolio={portfolio} funds={funds}/>
    <PageThree portfolio={portfolio} funds={funds} tag="OMEGA · SECTOR & POLICY REPORT"/>
+   <PortfolioWorkbookDataPage portfolio={portfolio} funds={funds}/>
  </>:format.id==="region_top10"?<>
    <PageOne portfolio={portfolio} funds={funds} tag="OMEGA · REGION & TOP 10 REPORT"/>
    <TopCompaniesPage portfolio={portfolio} funds={funds}/>
+   <PortfolioWorkbookDataPage portfolio={portfolio} funds={funds}/>
  </>:<>
    <PageOne portfolio={portfolio} funds={funds}/>
    <PageTwo portfolio={portfolio} funds={funds}/>
    <PageThree portfolio={portfolio} funds={funds}/>
    <PerformancePage portfolio={portfolio}/>
+   <PortfolioWorkbookDataPage portfolio={portfolio} funds={funds}/>
  </>}
  </Document>;
 }

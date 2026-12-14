@@ -1,14 +1,20 @@
 
 import {z} from "zod";
 import type {V3Portfolio} from "@/lib/v3-portfolio";
+import {getFundRiskRating} from "@/lib/fund-risk-ratings";
 
 export const ASSET=["Equity_Pct","Bonds_Pct","Property_Pct","Alts_Pct","Cash_Pct","Other_Pct","Unclassified_Pct"] as const;
 export const REGION=["Reg_NorthAmerica_Pct","Reg_Eurozone_Pct","Reg_UK_Pct","Reg_OtherEurope_Pct","Reg_APAC_EM_Pct","Reg_Unsplit_Other_Pct"] as const;
 export const GICS=["GICS_IT_Pct","GICS_Financials_Pct","GICS_Industrials_Pct","GICS_HealthCare_Pct","GICS_ConsDisc_Pct","GICS_CommSvcs_Pct","GICS_ConsStaples_Pct","GICS_Materials_Pct","GICS_Energy_Pct","GICS_Utilities_Pct","GICS_RealEstate_Pct"] as const;
+/** Values from the 14 Dec workbook are kept in a portfolio-only namespace.
+ * They do not overwrite the approved fund profile or its equity-only regions/GICS. */
+export const PORTFOLIO_ASSET=["Portfolio_Equity_Pct","Portfolio_Bonds_Pct","Portfolio_Property_Pct","Portfolio_Alternatives_Pct","Portfolio_Cash_Pct","Portfolio_Published_Other_Pct","Portfolio_Unclassified_Pct"] as const;
+export const PORTFOLIO_REGION=["Portfolio_Region_Europe_Pct","Portfolio_Region_US_Pct","Portfolio_Region_Asia_Pct","Portfolio_Region_Other_Pct"] as const;
 export const LABELS=["Equity","Bonds","Property","Alternatives","Cash","Published Other","Unclassified","N. America","Eurozone","UK","Other Eur","APAC / EM","Un-split","Info Tech","Financials","Industrials","Health Care","Cons. Disc.","Comm. Svcs","Cons. Staples","Materials","Energy","Utilities","Real Estate"];
 export const CSV_COLS=["Provider","Fund_Name","Factsheet_Date","Asset_Basis","Region_Basis","GICS_Basis","Risk_Rating",...ASSET,...REGION,...GICS];
 const percentValue=z.number().finite().min(0).max(100);
 const nullablePercent=percentValue.nullable().default(null);
+const nullableReturn=z.number().finite().min(-100).max(1000).nullable().optional();
 type PercentKey=typeof ASSET[number]|typeof REGION[number]|typeof GICS[number];
 const numberFields=Object.fromEntries([...ASSET,...REGION,...GICS].map(key=>[key,nullablePercent])) as Record<PercentKey,typeof nullablePercent>;
 export const fundProfileSchema=z.object({
@@ -24,6 +30,33 @@ export const fundProfileSchema=z.object({
   ...numberFields,
   Other_Pct:nullablePercent,
   Unclassified_Pct:nullablePercent,
+  Portfolio_Source_Fund_Name:z.string().trim().max(240).optional(),
+  Portfolio_Source_Row:z.number().int().positive().optional(),
+  Portfolio_Source_File:z.string().trim().max(240).optional(),
+  Portfolio_Data_Received_On:z.string().trim().max(40).optional(),
+  Portfolio_Asset_Status:z.enum(["Reported","Reconciled"]).optional(),
+  Portfolio_Asset_Total_Pct:nullablePercent,
+  Portfolio_Raw_Unclassified_Pct:z.number().finite().min(-100).max(100).nullable().optional(),
+  Portfolio_Asset_Normalization_Factor:z.number().finite().positive().max(2).optional(),
+  Portfolio_Equity_Pct:nullablePercent,Portfolio_Bonds_Pct:nullablePercent,
+  Portfolio_Property_Pct:nullablePercent,Portfolio_Alternatives_Pct:nullablePercent,
+  Portfolio_Cash_Pct:nullablePercent,Portfolio_Published_Other_Pct:nullablePercent,
+  Portfolio_Unclassified_Pct:nullablePercent,
+  Portfolio_Region_Europe_Pct:nullablePercent,Portfolio_Region_US_Pct:nullablePercent,
+  Portfolio_Region_Asia_Pct:nullablePercent,Portfolio_Region_Other_Pct:nullablePercent,
+  Portfolio_Region_Unclassified_Pct:nullablePercent,
+  Portfolio_Regional_Breakdown_Detail:z.string().trim().max(3000).optional(),
+  Portfolio_Sector_Breakdown_Detail:z.string().trim().max(3000).optional(),
+  Portfolio_Analysis_Liquidity_Notes:z.string().trim().max(3000).optional(),
+  Portfolio_Risk_Rating:z.number().int().min(1).max(7).nullable().optional(),
+  Portfolio_Risk_Status:z.enum(["Reported","Reconciled"]).optional(),
+  Portfolio_Return_1Y_Pct:nullableReturn,
+  Portfolio_Return_3Y_Ann_Pct:nullableReturn,
+  Portfolio_Return_5Y_Ann_Pct:nullableReturn,
+  Portfolio_Return_10Y_Ann_Pct:nullableReturn,
+  Portfolio_Return_Quote_Basis:z.string().trim().max(300).optional(),
+  Portfolio_Return_Reporting_Date:z.string().trim().max(80).optional(),
+  Portfolio_Asset_Adjustment_Notes:z.string().trim().max(1000).optional(),
   Allocation_Source:z.string().trim().max(1000).optional(),
   Allocation_Source_URL:z.string().trim().url().max(1000).optional().or(z.literal("")),
   Allocation_Source_Import_ID:z.string().trim().max(160).optional(),
@@ -45,9 +78,24 @@ export const fundProfileSchema=z.object({
 });
 export type FundProfile=z.infer<typeof fundProfileSchema>;
 export type FundEntry={id:string;provider:string;name:string;profile:FundProfile|null;version:number|null;custom:boolean};
+export function portfolioRiskEvidence(profile:FundProfile){
+ const stored=profile.Risk_Rating==null?null:Number(profile.Risk_Rating);
+ const verifiedRating=profile.Risk_Rating_Status==="Verified"&&stored!==null&&Number.isFinite(stored)&&stored>=1&&stored<=7?stored:null;
+ const thirdPartyEntry=getFundRiskRating({provider:profile.Provider,name:profile.Fund_Name});
+ const thirdPartyRating=thirdPartyEntry?.verification==="Third-party"&&thirdPartyEntry.rating!==null&&thirdPartyEntry.rating>=1&&thirdPartyEntry.rating<=7?thirdPartyEntry.rating:null;
+ const source=profile as unknown as Record<string,unknown>;
+ const sourceRisk=source.Portfolio_Risk_Rating==null?null:Number(source.Portfolio_Risk_Rating);
+ const workbookRating=sourceRisk!==null&&Number.isFinite(sourceRisk)&&sourceRisk>=1&&sourceRisk<=7?sourceRisk:null;
+ const selectedRating=verifiedRating??thirdPartyRating??workbookRating;
+ const selectedSource=verifiedRating!==null?"verified profile":thirdPartyRating!==null?"third-party (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
+ const display=verifiedRating!==null?String(verifiedRating):thirdPartyRating!==null?String(thirdPartyRating)+"*":workbookRating!==null?String(workbookRating)+"*":profile.Risk_Rating_Status==="Qualitative"?(profile.Risk_Qualitative_Label||"Qualitative"):stored!==null?"Unverified":"—";
+ return {verifiedRating,thirdPartyRating,workbookRating,selectedRating,selectedSource,display};
+}
 export function emptyFundProfile():FundProfile {
  const item:Record<string,unknown>={Provider:"",Fund_Name:"",Factsheet_Date:"N/A",Asset_Basis:"Unsplit",Region_Basis:"Unsplit",GICS_Basis:"Unsplit",Risk_Rating:null,Risk_Rating_Status:"Unverified",Top10:[],Mandate_Assets:[]};
  for(const key of [...ASSET,...REGION,...GICS])item[key]=null;
+ for(const key of [...PORTFOLIO_ASSET,...PORTFOLIO_REGION])item[key]=null;
+ item.Portfolio_Region_Unclassified_Pct=null;item.Portfolio_Asset_Total_Pct=null;
  return item as FundProfile;
 }
 export function sumProfile(f:FundProfile,keys:readonly string[]):number {
@@ -111,10 +159,17 @@ export function parseFundPaste(value:string):Partial<FundProfile>{
  else if(obj.Risk_Rating!=null)out.Risk_Rating=Number(obj.Risk_Rating);
  if(obj.Risk_Rating_Status!=null&&String(obj.Risk_Rating_Status).trim())out.Risk_Rating_Status=String(obj.Risk_Rating_Status).trim();
  for(const key of [...ASSET,...REGION,...GICS])if(obj[key]!=null)out[key]=String(obj[key]).trim()===""?null:Number(String(obj[key]).replace(/,/g,""));
+ for(const key of [...PORTFOLIO_ASSET,...PORTFOLIO_REGION,"Portfolio_Region_Unclassified_Pct","Portfolio_Asset_Total_Pct"])
+  if(obj[key]!=null)out[key]=String(obj[key]).trim()===""?null:Number(String(obj[key]).replace(/,/g,""));
+ for(const key of ["Portfolio_Risk_Rating","Portfolio_Raw_Unclassified_Pct","Portfolio_Return_1Y_Pct","Portfolio_Return_3Y_Ann_Pct","Portfolio_Return_5Y_Ann_Pct","Portfolio_Return_10Y_Ann_Pct"])
+  if(obj[key]!=null)out[key]=String(obj[key]).trim()===""?null:Number(String(obj[key]).replace(/,/g,""));
+ if(obj.Portfolio_Asset_Normalization_Factor!=null)out.Portfolio_Asset_Normalization_Factor=Number(obj.Portfolio_Asset_Normalization_Factor);
+ if(obj.Portfolio_Source_Row!=null)out.Portfolio_Source_Row=Number(obj.Portfolio_Source_Row);
  if(obj.Top10!=null)out.Top10=Array.isArray(obj.Top10)?obj.Top10.map(String):String(obj.Top10).split(",").map(x=>x.trim()).filter(Boolean);
  if(obj.Mandate_Assets!=null)out.Mandate_Assets=Array.isArray(obj.Mandate_Assets)?obj.Mandate_Assets.map(String):String(obj.Mandate_Assets).split(",").map(x=>x.trim()).filter(Boolean);
  if(obj.ExactWeights&&typeof obj.ExactWeights==="object")out.ExactWeights=obj.ExactWeights;
- for(const field of ["Allocation_Source","Allocation_Source_URL","Allocation_Source_Import_ID","Allocation_As_Of","Allocation_Status","Allocation_Notes",
+ for(const field of ["Portfolio_Source_Fund_Name","Portfolio_Source_File","Portfolio_Data_Received_On","Portfolio_Asset_Status","Portfolio_Regional_Breakdown_Detail","Portfolio_Sector_Breakdown_Detail","Portfolio_Analysis_Liquidity_Notes","Portfolio_Risk_Status","Portfolio_Return_Quote_Basis","Portfolio_Return_Reporting_Date","Portfolio_Asset_Adjustment_Notes",
+  "Allocation_Source","Allocation_Source_URL","Allocation_Source_Import_ID","Allocation_As_Of","Allocation_Status","Allocation_Notes",
   "Mandate_Category","Mandate_Source","Mandate_As_Of","Mandate_Notes",
   "Top10_As_Of","Top10_Source","Risk_Rating_Source","Risk_Rating_Provenance","Risk_Rating_Verified_On"])
   if(obj[field]!=null)out[field]=String(obj[field]);
@@ -162,44 +217,89 @@ function constituentKey(name:string){
 export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
  const profiles=new Map(funds.filter(f=>f.profile).map(f=>[f.id,f.profile!] as const));
  const regions=regionFields.map(([name,field])=>({name,field,value:0,contributors:new Map<string,number>()}));
+ const portfolioRegionFields=[
+  ["Europe","Portfolio_Region_Europe_Pct"],
+  ["US","Portfolio_Region_US_Pct"],
+  ["Asia","Portfolio_Region_Asia_Pct"],
+  ["Region Other","Portfolio_Region_Other_Pct"]
+ ] as const;
+ const portfolioRegions=portfolioRegionFields.map(([name])=>({name,value:0}));
+ let unclassifiedPortfolioRegion=0;
+ const returnPeriods=[
+  ["1-year","Portfolio_Return_1Y_Pct"],
+  ["3-year annualised","Portfolio_Return_3Y_Ann_Pct"],
+  ["5-year annualised","Portfolio_Return_5Y_Ann_Pct"],
+  ["10-year annualised","Portfolio_Return_10Y_Ann_Pct"]
+ ] as const;
+ const publishedReturns=returnPeriods.map(([period,field])=>({period,field,weighted:0,coveredValue:0,returnPct:null as number|null,coveragePct:0}));
+ const portfolioReturnBases=new Set<string>();
  const sectors:Array<{name:string;field:string;value:number}>=sectorFields.map(([name,field])=>({name,field,value:0}));
  const top=new Map<string,{name:string,value:number,pool:number,funds:Set<string>}>();
  const riskBands={low:0,lowMed:0,medium:0,medHigh:0,high:0};
- let total=0,equity=0,bonds=0,property=0,alts=0,cash=0,other=0,proxyAsset=0,unclassified=0,unclassifiedSector=0,unclassifiedRegion=0,confirmed=0,unsplit=0,rated=0,riskSum=0;
+ let total=0,equity=0,bonds=0,property=0,alts=0,cash=0,other=0,proxyAsset=0,unclassified=0,unclassifiedSector=0,unclassifiedRegion=0,confirmed=0,unsplit=0,rated=0,riskSum=0,portfolioRiskValue=0,portfolioRiskSum=0,thirdPartyRiskValue=0,workbookRiskValue=0;
  const owners=new Map<string,number>();const providers=new Set<string>(),policies=new Set<string>(),uniqueFunds=new Set<string>();
  const rows=portfolio.holdings.map(h=>{
   total+=h.value;owners.set(h.owner,(owners.get(h.owner)??0)+h.value);
   providers.add(h.provider);policies.add(h.provider+"|"+h.policyNumber);
   const p=h.mappedFundId?profiles.get(h.mappedFundId):undefined;
-  if(!p){unsplit+=h.value;unclassified+=h.value;return {...h,profile:null as FundProfile|null,risk:null as number|null,riskDisplay:"—",equityPct:0,equityValue:0};}
+  if(!p){unsplit+=h.value;unclassified+=h.value;unclassifiedPortfolioRegion+=h.value;return {...h,profile:null as FundProfile|null,risk:null as number|null,riskDisplay:"—",riskSource:"Not available",equityPct:0,equityValue:0};}
   uniqueFunds.add(p.Fund_Name);
-  const storedRisk=p.Risk_Rating==null?null:Number(p.Risk_Rating);
-  const risk=p.Risk_Rating_Status==="Verified"&&storedRisk!==null&&Number.isFinite(storedRisk)&&storedRisk>=1&&storedRisk<=7?storedRisk:null;
-  const riskDisplay=risk!==null?String(risk):p.Risk_Rating_Status==="Qualitative"?
-   (p.Risk_Qualitative_Label||"Qualitative"):storedRisk!==null?"Unverified":"—";
+  const source=(p as unknown as Record<string,unknown>);
+  const riskEvidence=portfolioRiskEvidence(p);
+  const risk=riskEvidence.verifiedRating;
+  const workbookRisk=riskEvidence.workbookRating;
+  const thirdPartyRisk=riskEvidence.thirdPartyRating;
+  const riskDisplay=riskEvidence.display;
+  const riskSource=risk!==null?"Existing verified fund profile":thirdPartyRisk!==null?"Third-party source (not provider verified)":workbookRisk!==null?"Workbook-reported (not independently reverified)":p.Risk_Rating!=null?"Unverified":"Not available";
   if(risk!==null){
    rated+=h.value;riskSum+=h.value*risk;
    if(risk<=2)riskBands.low+=h.value;else if(risk===3)riskBands.lowMed+=h.value;
    else if(risk===4)riskBands.medium+=h.value;else if(risk===5)riskBands.medHigh+=h.value;else riskBands.high+=h.value;
   }
+  const selectedRisk=risk??thirdPartyRisk??workbookRisk;
+  if(selectedRisk!==null){portfolioRiskValue+=h.value;portfolioRiskSum+=h.value*selectedRisk;if(risk===null&&thirdPartyRisk!==null)thirdPartyRiskValue+=h.value;else if(risk===null&&workbookRisk!==null)workbookRiskValue+=h.value;}
   // Preserve published percentages in the profile. For arithmetic only, offset
   // minor published rounding so that euro exposures reconcile to the holding.
-  const knownAsset=sumProfile(p,["Equity_Pct","Bonds_Pct","Property_Pct","Alts_Pct","Cash_Pct","Other_Pct"]);
+  const usesPortfolioAsset=PORTFOLIO_ASSET.slice(0,6).some(key=>source[key]!=null);
+  const assetValue=(portfolioKey:string,profileKey:string)=>Number((usesPortfolioAsset?source[portfolioKey]:source[profileKey])??0);
+  const equityPct=assetValue("Portfolio_Equity_Pct","Equity_Pct"),
+   bondsPct=assetValue("Portfolio_Bonds_Pct","Bonds_Pct"),
+   propertyPct=assetValue("Portfolio_Property_Pct","Property_Pct"),
+   altsPct=assetValue("Portfolio_Alternatives_Pct","Alts_Pct"),
+   cashPct=assetValue("Portfolio_Cash_Pct","Cash_Pct"),
+   otherPct=assetValue("Portfolio_Published_Other_Pct","Other_Pct");
+  const knownAsset=equityPct+bondsPct+propertyPct+altsPct+cashPct+otherPct;
+  const unclassifiedInput=assetValue("Portfolio_Unclassified_Pct","Unclassified_Pct");
   const remainder=100-knownAsset;
-  const assetUnknown=Math.max(0,Math.min(100,Math.max(Number(p.Unclassified_Pct??0),remainder<1e-9?0:remainder)));
+  const assetUnknown=Math.max(0,Math.min(100,Math.max(unclassifiedInput,remainder<1e-9?0:remainder)));
   const statedTotal=knownAsset+assetUnknown;
-  const scale=statedTotal>0&&Math.abs(statedTotal-100)<=.2?100/statedTotal:1;
-  const equityPct=Number(p.Equity_Pct??0),bondsPct=Number(p.Bonds_Pct??0),propertyPct=Number(p.Property_Pct??0);
-  const altsPct=Number(p.Alts_Pct??0),cashPct=Number(p.Cash_Pct??0);
-  const proxyBasis=p.Asset_Basis==="Proxy"||p.Asset_Basis==="Client-Input";
+  const recordedNormalization=Number(source.Portfolio_Asset_Normalization_Factor??0);
+  const scale=usesPortfolioAsset&&recordedNormalization>0?recordedNormalization:
+   statedTotal>0&&Math.abs(statedTotal-100)<=.2?100/statedTotal:1;
+  const proxyBasis=!usesPortfolioAsset&&(p.Asset_Basis==="Proxy"||p.Asset_Basis==="Client-Input");
   const eq=proxyBasis?0:h.value*equityPct*scale/100;
   if(proxyBasis)proxyAsset+=h.value*knownAsset*scale/100;
   else{
    equity+=eq;bonds+=h.value*bondsPct*scale/100;property+=h.value*propertyPct*scale/100;
    alts+=h.value*altsPct*scale/100;cash+=h.value*cashPct*scale/100;
-   other+=h.value*Number(p.Other_Pct??0)*scale/100;
+   other+=h.value*otherPct*scale/100;
   }
   unclassified+=h.value*assetUnknown*scale/100;
+  const workbookRegionValues=PORTFOLIO_REGION.map(key=>source[key]==null?null:Number(source[key]));
+  if(workbookRegionValues.every((value):value is number=>value!==null&&Number.isFinite(value))){
+   const regionTotal=workbookRegionValues.reduce((sum,value)=>sum+value,0);
+   if(regionTotal>0&&regionTotal<=100.2){
+    const regionScale=regionTotal>100?100/regionTotal:1;
+    portfolioRegions.forEach((region,index)=>{region.value+=h.value*workbookRegionValues[index]*regionScale/100;});
+    unclassifiedPortfolioRegion+=h.value*Math.max(0,100-regionTotal)/100;
+   }else unclassifiedPortfolioRegion+=h.value;
+  }else unclassifiedPortfolioRegion+=h.value;
+  for(const item of publishedReturns){
+   const value=source[item.field]==null?null:Number(source[item.field]);
+   if(value===null||!Number.isFinite(value))continue;
+   item.coveredValue+=h.value;item.weighted+=h.value*value;
+   const basis=String(source.Portfolio_Return_Quote_Basis??"").trim();if(basis)portfolioReturnBases.add(basis);
+  }
   const regionTotal=sumProfile(p,REGION);
   const proxyRegion=p.Region_Basis==="Proxy";
   const regionMissing=proxyRegion?100:regionTotal===0?100:Math.max(0,100-regionTotal)+Number(p.Reg_Unsplit_Other_Pct??0);
@@ -223,7 +323,8 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
    else if(p.Fund_Name.includes("Stocktrade"))item.value+=h.value;
    top.set(key,item);
   }
-  return {...h,profile:p,risk,riskDisplay,equityPct,equityValue:eq};
+  return {...h,profile:p,risk,riskDisplay,riskSource,portfolioRiskRating:workbookRisk,equityPct,equityValue:eq,
+   portfolioAssetSource:usesPortfolioAsset?String(source.Portfolio_Source_File??"Portfolio workbook"):"Existing fund profile"};
  });
  const consolidated=new Map<string,(typeof rows)[number]>();
  for(const h of rows){const key=[h.provider,h.policyNumber,h.mappedFundId||h.fundName,h.owner].join("|"),old=consolidated.get(key);
@@ -234,8 +335,17 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
   for(const key of keys)ownership.set(key,(ownership.get(key)??0)+value/keys.length);
  }
  if(unclassifiedSector>.01)sectors.push({name:"Unclassified Equity Sectors",field:"Unclassified",value:unclassifiedSector});
- return {total,equity,bonds,property,alts,cash,other,proxyAsset,unclassified,unclassifiedRegion,nonEquity:bonds+property+alts+cash+other,otherClassified:bonds+property+alts+cash+other,confirmed,unsplit,rated,unrated:total-rated,
-  weightedRisk:rated?riskSum/rated:null,riskBands,providers:providers.size,policies:policies.size,funds:uniqueFunds.size,
+ for(const item of publishedReturns){
+  item.coveragePct=total>0?item.coveredValue/total*100:0;
+  item.returnPct=total>0&&Math.abs(item.coveredValue-total)<.01?item.weighted/total:null;
+ }
+ return {total,equity,bonds,property,alts,cash,other,proxyAsset,unclassified,unclassifiedRegion,nonEquity:bonds+property+alts+cash,otherClassified:bonds+property+alts+cash+other,confirmed,unsplit,rated,unrated:total-rated,
+  weightedRisk:rated?riskSum/rated:null,weightedPortfolioRisk:portfolioRiskValue?portfolioRiskSum/portfolioRiskValue:null,
+  portfolioRiskCovered:portfolioRiskValue,portfolioRiskCoveragePct:total?portfolioRiskValue/total*100:0,
+  thirdPartyRiskCovered:thirdPartyRiskValue,workbookRiskCovered:workbookRiskValue,riskBands,providers:providers.size,policies:policies.size,funds:uniqueFunds.size,
+  portfolioRegions:portfolioRegions.map(region=>({...region,pct:total?region.value/total*100:0})),
+  unclassifiedPortfolioRegion,portfolioRegionCoveragePct:total?Math.max(0,(total-unclassifiedPortfolioRegion)/total*100):0,
+  publishedReturns,portfolioReturnBases:[...portfolioReturnBases],portfolioReturnBasisStatus:portfolioReturnBases.size>1?"Mixed return bases":portfolioReturnBases.values().next().value??"Not stated",
   ownership:[...ownership].map(([owner,value])=>({owner,value,pct:total?value/total*100:0})).sort((a,b)=>b.value-a.value),
   regions:regions.filter(r=>r.value>.5).sort((a,b)=>b.value-a.value)
     .map(r=>({name:r.name,value:r.value,funds:[...r.contributors].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([name,value])=>({name,value}))})),

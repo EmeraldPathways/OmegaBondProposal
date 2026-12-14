@@ -13,14 +13,16 @@ test("107 entries follow the uploaded provider tables exactly by count",()=>{
   const unique=new Set(FUND_RISK_DATA.map(x=>x.provider+"|"+x.name));
   assert.equal(unique.size,107);
 });
-test("106 numeric ratings and one explicitly unverified lifecycle fund",()=>{
-  assert.equal(FUND_RISK_DATA.filter(x=>x.rating!==null).length,106);
-  assert.equal(FUND_RISK_DATA.filter(x=>x.rating===null).length,1);
+test("106 provider ratings and one sourced third-party lifecycle rating",()=>{
+  assert.equal(FUND_RISK_DATA.filter(x=>x.rating!==null).length,107);
+  assert.equal(FUND_RISK_DATA.filter(x=>x.rating===null).length,0);
   assert.ok(FUND_RISK_DATA.every(x=>x.rating===null||
     Number.isInteger(x.rating)&&x.rating>=1&&x.rating<=7));
   const iris=getFundRiskRating({provider:"New Ireland",name:"New Ireland Passive IRIS 2033"});
-  assert.equal(iris?.rating,null);
-  assert.equal(riskRatingLabel(iris!),"Not verified");
+  assert.equal(iris?.rating,3);
+  assert.equal(iris?.verification,"Third-party");
+  assert.match(iris?.source??"",/pensionwise\.ie/);
+  assert.equal(riskRatingLabel(iris!),"3/7 (third-party)");
 });
 test("documented ratings match selected entries in each provider table",()=>{
   const examples=[

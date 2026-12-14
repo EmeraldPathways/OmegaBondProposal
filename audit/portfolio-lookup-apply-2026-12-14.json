@@ -1,0 +1,178 @@
+{
+  "appliedOn": "2026-12-14",
+  "sourceFile": "Fund_Lookup_Table 14.12.26.xlsx",
+  "sourceReceivedDate": "2026-12-14",
+  "database": {
+    "projectId": "morning-cell-31036541",
+    "branchId": "br-gentle-sunset-bgskx5k2",
+    "database": "neondb",
+    "profileTable": "public.v3_fund_profiles",
+    "activeRegisterTable": "public.fund_active_names",
+    "backupTable": "public.v3_fund_profiles_backup_portfolio_lookup_20261214"
+  },
+  "application": "Portfolio look-through & performance only",
+  "applied": {
+    "activeRegisterCount": 107,
+    "workbookMappedCount": 102,
+    "fullProfileRowsBackedUp": 102,
+    "profileRowsUpdated": 102,
+    "profileVersionsIncremented": 102,
+    "legacyAssetAndRiskValuesPreserved": 102,
+    "assetReconciliationErrors": 0
+  },
+  "assetAllocation": {
+    "allActiveFunds": 107,
+    "completeNumericAllocation": 104,
+    "partialUnclassifiedResidual": 2,
+    "fullyUnclassified": 1,
+    "workbookRowsReported": 100,
+    "workbookRowsReconciled": 2,
+    "publishedOtherPresentIn": 20,
+    "negativeSourceResidualsPreserved": 6,
+    "normalizationFactorStoredAsRatio": true,
+    "partialFunds": [
+      {
+        "provider": "Aviva",
+        "fundName": "Aviva Fix Alloc ESG 80",
+        "sourceAssetTotalPct": 97.99,
+        "unclassifiedPct": 2.01
+      },
+      {
+        "provider": "New Ireland",
+        "fundName": "New Ireland PRIME 4",
+        "sourceAssetTotalPct": 100,
+        "unclassifiedPct": 3.9
+      }
+    ],
+    "fullyUnclassifiedFunds": [
+      {
+        "provider": "Aviva",
+        "fundName": "Aviva AIMS Target Return Series B",
+        "allocationPct": 100,
+        "reason": "No matching row in the supplied workbook; existing profile has no numeric split."
+      }
+    ]
+  },
+  "geography": {
+    "workbookFundRowsWithNumericWholeFundBuckets": 102,
+    "rowsWithUnclassifiedRegionResidual": 8,
+    "activeFundsWithoutWorkbookWholeFundRegionData": 5,
+    "method": "Workbook whole-fund Europe/US/Asia/Region Other remains separate from legacy equity-only regional fields."
+  },
+  "sectorDetail": {
+    "workbookFundRowsWithSourceText": 102,
+    "gicsConversion": "Not performed. Sector Breakdown Detail is retained as source text and may include fixed income, cash, alternatives, or other whole-fund exposures."
+  },
+  "portfolioAnalysisAndLiquidityNotes": {
+    "workbookFundRowsWithSourceNotes": 102
+  },
+  "risk": {
+    "workbookRowsWithValidRating1to7": 102,
+    "activeFundsWithExistingVerifiedRating": 106,
+    "activeFundsUsingWorkbookRiskFallback": 0,
+    "ratingConflicts": [
+      {
+        "fund_id": "new-ireland-1e29d875673b56d5",
+        "fund_name": "New Ireland KBI Pension Managed",
+        "existing": 5,
+        "workbook": 6,
+        "existing_status": "Verified"
+      },
+      {
+        "fund_id": "new-ireland-d08a7acbb5a7d3dc",
+        "fund_name": "New Ireland Passive IRIS 2033",
+        "existing": 3,
+        "workbook": 4,
+        "existing_status": "Unverified"
+      },
+      {
+        "fund_id": "new-ireland-a7eaf6f071ce049a",
+        "fund_name": "New Ireland PBIS Exempt Dynamic",
+        "existing": 5,
+        "workbook": 6,
+        "existing_status": "Verified"
+      },
+      {
+        "fund_id": "aviva-a0447f0377166f2d",
+        "fund_name": "Aviva Irish Property Series M",
+        "existing": 5,
+        "workbook": 4,
+        "existing_status": "Verified"
+      },
+      {
+        "fund_id": "aviva-a74cd6952dd3eccc",
+        "fund_name": "Aviva Irish Property Series B",
+        "existing": 5,
+        "workbook": 4,
+        "existing_status": "Verified"
+      }
+    ],
+    "handling": "Existing verified profile ratings take precedence. The user-approved third-party 3/7 rating is used for New Ireland Passive IRIS 2033 where the stored profile value is unverified; its workbook-reported 4/7 remains visible as a conflict. Workbook ratings are fallback only when no verified profile or approved third-party rating exists.",
+    "activeFundsUsingThirdPartyRiskFallback": 1
+  },
+  "publishedReturns": {
+    "oneYearRows": 102,
+    "threeYearAnnualisedRows": 102,
+    "fiveYearAnnualisedRows": 92,
+    "tenYearAnnualisedRows": 79,
+    "commonPeriodEnd": "Not supplied",
+    "quoteBasis": "Mixed across source rows; aggregate is labelled indicative and displayed only at 100% portfolio-value coverage."
+  },
+  "activeFundsMissingFromWorkbook": [
+    {
+      "fund_id": "aviva-6fc0579359efc77f",
+      "provider": "Aviva",
+      "fund_name": "Aviva AIMS Target Return Series B",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "aviva-953c0e3c23502fd9",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cantor Fitzgerald Multi Asset 30",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "aviva-204f484ddbad034e",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cantor Fitzgerald Multi Asset 50",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "aviva-2824cc841be19c5f",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cantor Fitzgerald Multi Asset 70",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "zurich-99132aa0f0302320",
+      "provider": "Zurich",
+      "fund_name": "Zurich SuperCAPP",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    }
+  ],
+  "sourceLimitations": [
+    "The workbook contains no source factsheet URLs; source identity is the supplied workbook and row number.",
+    "Values are recorded as workbook-reported, not independently reverified against provider factsheets.",
+    "No one common performance period-end is supplied.",
+    "Five active funds have no matching workbook row; existing approved fund data is retained where available."
+  ],
+  "verification": {
+    "typescript": "npm run lint passed",
+    "focusedV3Tests": "40 passed, 0 failed",
+    "fullNpmTest": "127 passed, 0 failed",
+    "allFivePdfFormats": "Rendered and checked with representative holdings and workbook detail",
+    "fullDossier": "Rendered with all 107 active funds; all fund names retained; workbook source detail included"
+  },
+  "deployment": {
+    "vercel": "Pending authorized production push",
+    "github": "Pending authorized branch push",
+    "status": "All tests and production build passed before the previously approved deployment."
+  },
+  "calculationPolicy": {
+    "publishedOther": "Retained in its own bucket and excluded from identified non-equity totals.",
+    "unclassified": "Shown explicitly; never assigned to equity, bonds, cash, or a low-risk category.",
+    "normalization": "Only source rounding/negative reconciliation corrections use a recorded ratio factor for euro calculations; published source values remain preserved.",
+    "regionalDenominator": "Workbook Europe/US/Asia/Region Other is whole-fund data and remains separate from equity-only regional profile fields.",
+    "sectorDetail": "Sector Breakdown Detail is shown verbatim and is not converted into GICS because the source text can contain non-equity sectors."
+  }
+}

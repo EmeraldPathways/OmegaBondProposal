@@ -1,0 +1,900 @@
+{
+  "sourceFile": "Fund_Lookup_Table 14.12.26.xlsx",
+  "receivedDate": "2026-12-14",
+  "workbookSheet": "Lookup Table",
+  "declaredFundCount": 117,
+  "activeRegisterCount": 107,
+  "mappedActiveFunds": 102,
+  "mapping": [
+    {
+      "fund_id": "aviva-6919fbe277d63bfc",
+      "provider": "Aviva",
+      "fund_name": "Aviva Concept K Series 1",
+      "source_row": 5,
+      "source_name": "Aviva Concept K Series 1",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-e5e91bbe4e441322",
+      "provider": "Aviva",
+      "fund_name": "Aviva Emerging Markets Equity Index Fund",
+      "source_row": 6,
+      "source_name": "Aviva Emerging Markets Equity Index Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-61b8157a5269df74",
+      "provider": "Aviva",
+      "fund_name": "Aviva Euro Eq ESG Passive Fund",
+      "source_row": 7,
+      "source_name": "Aviva Euro Eq ESG Passive Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-54d5805a9f97d5e9",
+      "provider": "Aviva",
+      "fund_name": "Aviva Fix Alloc ESG 80",
+      "source_row": 8,
+      "source_name": "Aviva Fix Alloc ESG 80",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-0925f828ddbbda90",
+      "provider": "Aviva",
+      "fund_name": "Aviva Fixed ESG 60 Series 1",
+      "source_row": 9,
+      "source_name": "Aviva Fixed ESG 60 Series 1",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-37d9998647d00d5f",
+      "provider": "Aviva",
+      "fund_name": "Aviva Global Emerging Market Equity Fund Series C",
+      "source_row": 10,
+      "source_name": "Aviva Global Emerging Market Equity Fund Series C",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-b728c8669aa715dc",
+      "provider": "Aviva",
+      "fund_name": "Aviva Global Leaders Equity Fund Series 1",
+      "source_row": 11,
+      "source_name": "Aviva Global Leaders Equity Fund Series 1",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-46e0b7e692032c87",
+      "provider": "Aviva",
+      "fund_name": "Aviva High Yield Equity Series B",
+      "source_row": 12,
+      "source_name": "Aviva High Yield Equity Series B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-3d8e174d4b3eaec8",
+      "provider": "Aviva",
+      "fund_name": "Aviva L&G Multi-Index III B",
+      "source_row": 14,
+      "source_name": "Aviva L&G Multi-Index III B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-02c68b0df205b74d",
+      "provider": "Aviva",
+      "fund_name": "Aviva L&G Multi-Index IV Series B",
+      "source_row": 15,
+      "source_name": "Aviva L&G Multi-Index IV Series B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-bbe607133310cc06",
+      "provider": "Aviva",
+      "fund_name": "Aviva L&G Multi-Index V B",
+      "source_row": 16,
+      "source_name": "Aviva L&G Multi-Index V B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-77fdd79cf752d4d2",
+      "provider": "Aviva",
+      "fund_name": "Aviva Multi Asset ESG Active 3 Series B",
+      "source_row": 17,
+      "source_name": "Aviva Multi Asset ESG Active 3 Series B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-24f587a32fc9fd5e",
+      "provider": "Aviva",
+      "fund_name": "Aviva Multi Asset ESG Active 4 Series B",
+      "source_row": 18,
+      "source_name": "Aviva Multi Asset ESG Active 4 Series B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-78edec866e78abff",
+      "provider": "Aviva",
+      "fund_name": "Aviva Multi Asset ESG Active 5 Series B",
+      "source_row": 19,
+      "source_name": "Aviva Multi Asset ESG Active 5 Series B",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-c2cd2f0fbb0f3aa0",
+      "provider": "Aviva",
+      "fund_name": "Aviva Multi Asset ESG Passive Plus 3 Series 1",
+      "source_row": 20,
+      "source_name": "Aviva Multi Asset ESG Passive Plus 3 Series 1",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-ced64448b062d845",
+      "provider": "Aviva",
+      "fund_name": "Aviva Multi Asset ESG Passive Plus 4 Series 1",
+      "source_row": 21,
+      "source_name": "Aviva Multi Asset ESG Passive Plus 4 Series 1",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-03f33565120adb90",
+      "provider": "Aviva",
+      "fund_name": "Aviva Multi Asset ESG Passive Plus 5 Series 1",
+      "source_row": 22,
+      "source_name": "Aviva Multi Asset ESG Passive Plus 5 Series 1",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-fe41f22525055b21",
+      "provider": "Aviva",
+      "fund_name": "Aviva Stewardship Ethical",
+      "source_row": 23,
+      "source_name": "Aviva Stewardship Ethical",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-63149b710eb5cee6",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cash Fund",
+      "source_row": 24,
+      "source_name": "Aviva Cash Fund Series C",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-f8aa5d1b41bf936d",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Goodbody Small Companies",
+      "source_row": 27,
+      "source_name": "New Ireland - Goodbody Smaller Companies",
+      "decision": "Selected over older workbook row 61 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-7ea43fef4998544c",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Alternative Energy Fund",
+      "source_row": 33,
+      "source_name": "New Ireland - Alternative Energy Fund",
+      "decision": "Selected over older workbook row 50 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-1d13ea527a9f85b2",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland BNYM Absolute Ret Bond",
+      "source_row": 34,
+      "source_name": "New Ireland - BNY Mellon Absolute Return Bond Fund",
+      "decision": "Selected over older workbook row 52 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "zurich-b5453d9e2444d411",
+      "provider": "Zurich",
+      "fund_name": "Zurich Cautiously Managed",
+      "source_row": 35,
+      "source_name": "Zurich - Cautiously Managed Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-bd379ed17b5425a5",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Goodbody Global Leaders",
+      "source_row": 36,
+      "source_name": "New Ireland - Goodbody Global Leaders",
+      "decision": "Selected over older workbook row 60 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-273a9f0bdbb41848",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Goodbody Dividend Income 3",
+      "source_row": 37,
+      "source_name": "New Ireland - Goodbody Dividend Income 3",
+      "decision": "Selected over older workbook row 57 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-6d3f4f998930552d",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Goodbody Dividend Income 4",
+      "source_row": 38,
+      "source_name": "New Ireland - Goodbody Dividend Income 4",
+      "decision": "Selected over older workbook row 58 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-7b0691b727097139",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland High Yield Equity",
+      "source_row": 39,
+      "source_name": "New Ireland - High Yield Equity Fund",
+      "decision": "Selected over older workbook row 62 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-fe2650b751e976cb",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland iFunds 4",
+      "source_row": 40,
+      "source_name": "New Ireland - iFunds 4",
+      "decision": "Selected over older workbook row 64 using the later factsheet date stated in the notes"
+    },
+    {
+      "fund_id": "new-ireland-b187fc0a88dae113",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Pru Cautious",
+      "source_row": 41,
+      "source_name": "New Ireland - PruFund Cautious",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-f95713fd7a21197a",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Water",
+      "source_row": 42,
+      "source_name": "New Ireland - Water Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-52899c58974510eb",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Market IV",
+      "source_row": 44,
+      "source_name": "Standard Life - MyFolio Market IV Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-524fc988e7c4fcf1",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Vanguard Global Stock Index Fund",
+      "source_row": 45,
+      "source_name": "Standard Life - Vanguard Global Stock Index Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-1a0c2d2bf87916f1",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Vanguard US 500 Stock Index Fund",
+      "source_row": 46,
+      "source_name": "Standard Life - Vanguard US 500 Stock Index Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-6096709ec4fba088",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Ethical Managed",
+      "source_row": 47,
+      "source_name": "New Ireland - Ethical Managed Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-8aa480e2270ff8e3",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Euopean Equity",
+      "source_row": 48,
+      "source_name": "New Ireland - European Equity Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-442f5e1a2115c1b8",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Evergreen",
+      "source_row": 49,
+      "source_name": "New Ireland - Evergreen Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-695e8ed250bdabfd",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Balanced Managed",
+      "source_row": 51,
+      "source_name": "New Ireland - Balanced Managed Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-79796d389291873a",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Cash",
+      "source_row": 54,
+      "source_name": "New Ireland - Cash (Series 2)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-177f8aae61448b36",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Elements",
+      "source_row": 55,
+      "source_name": "New Ireland - Elements Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-6bb12920698828eb",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Ethical Equity",
+      "source_row": 56,
+      "source_name": "New Ireland - Ethical Equity (S4)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-15841f8c80a2195d",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Goodbody Dividend Income 6",
+      "source_row": 59,
+      "source_name": "New Ireland - Goodbody Dividend Income 6",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-83e4acd72a1daf18",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland iFunds 3",
+      "source_row": 63,
+      "source_name": "New Ireland - iFunds 3",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-cbccef93b67cf98b",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland iFunds 5",
+      "source_row": 65,
+      "source_name": "New Ireland - iFunds 5",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-0bc342326e2c5ee8",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Income & Growth",
+      "source_row": 66,
+      "source_name": "New Ireland - Income & Growth Fund (6)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-4c3d07158f089950",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Pension Passive Multi-Asset",
+      "source_row": 67,
+      "source_name": "New Ireland - Pension Passive Multi-Asset Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-e681b5262ffa7ec6",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland PRIME 3",
+      "source_row": 68,
+      "source_name": "New Ireland - PRIME 3",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-56baf6516ab70357",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Indexed All Equity",
+      "source_row": 69,
+      "source_name": "New Ireland - Indexed All Equity Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-a232ef70c26d9dcd",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Innovator",
+      "source_row": 70,
+      "source_name": "New Ireland - Innovator (3) SP",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-6df8e31c480b5765",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland KBI Alternate Energy",
+      "source_row": 71,
+      "source_name": "New Ireland - KBI Alternative Energy Fund (6)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-1e29d875673b56d5",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland KBI Pension Managed",
+      "source_row": 72,
+      "source_name": "New Ireland - KBI Pension Managed Fund (6)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-c5f4c255c9549b19",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland KBI Water",
+      "source_row": 73,
+      "source_name": "New Ireland - KBI Water Fund (6)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-d08a7acbb5a7d3dc",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Passive IRIS 2033",
+      "source_row": 74,
+      "source_name": "New Ireland - Passive IRIS 2033 (6P)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-a7eaf6f071ce049a",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland PBIS Exempt Dynamic",
+      "source_row": 75,
+      "source_name": "New Ireland - PBIS Exempt Dynamic Fund (Net of charges)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-8bc5513d480bcdde",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Pension Innovator",
+      "source_row": 76,
+      "source_name": "New Ireland - Pension Innovator S12 RP",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-04e9560248a838c0",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland World Index (Unhedged)",
+      "source_row": 77,
+      "source_name": "New Ireland - World Index Unhedged (6)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-da5bff49171f9049",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland PRIME 4",
+      "source_row": 78,
+      "source_name": "New Ireland - PRIME 4",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-424c45cf80ad2995",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland PRIME 5",
+      "source_row": 79,
+      "source_name": "New Ireland - PRIME 5",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-118f6303a760adf7",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland PRIME Equities",
+      "source_row": 80,
+      "source_name": "New Ireland - PRIME Equities",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-ffc761bf99baa3b2",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland PruFund Growth",
+      "source_row": 81,
+      "source_name": "New Ireland - Pru Growth Fund S11",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-e279d813d0da3f48",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Sentinel",
+      "source_row": 82,
+      "source_name": "New Ireland - Sentinel Fund S3A",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-667308191ca74c3a",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Tech Indexed",
+      "source_row": 83,
+      "source_name": "New Ireland - Tech Indexed (S4)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "new-ireland-37a6633a48621d88",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland Technology Indexed Fund",
+      "source_row": 84,
+      "source_name": "New Ireland - Technology Indexed Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-a1b42a99cbc4ed17",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Euro Global Liquidity",
+      "source_row": 85,
+      "source_name": "Standard Life - Euro Global Liquidity Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-aeb34532efc03075",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Active I",
+      "source_row": 86,
+      "source_name": "Standard Life - MyFolio Active I Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-a9c9e5d69e1eacd6",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Active II",
+      "source_row": 87,
+      "source_name": "Standard Life - MyFolio Active II Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-13031738c2bed330",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Active III",
+      "source_row": 88,
+      "source_name": "Standard Life - MyFolio Active III Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-04072d4fca62e2e1",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Active IV",
+      "source_row": 89,
+      "source_name": "Standard Life - MyFolio Active IV Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-a20c068648b0451d",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Active V",
+      "source_row": 90,
+      "source_name": "Standard Life - MyFolio Active V Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-1cd97bbe75db83fd",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Market I",
+      "source_row": 91,
+      "source_name": "Standard Life - MyFolio Market I Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-27453956bbf9d3ec",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Market II",
+      "source_row": 92,
+      "source_name": "Standard Life - MyFolio Market II Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-b72eb41c61371000",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Market III",
+      "source_row": 93,
+      "source_name": "Standard Life - MyFolio Market III Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-26913bf4bcd6b042",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Ireland MyFolio Market V",
+      "source_row": 94,
+      "source_name": "Standard Life - MyFolio Market V Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "standard-life-12e0d356bd935614",
+      "provider": "Standard Life",
+      "fund_name": "Standard Life Vanguard Global Bond Index Fund",
+      "source_row": 95,
+      "source_name": "Standard Life - Vanguard Global Bond Index (EUR Hedged) Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-14016212fd011ab0",
+      "provider": "Zurich",
+      "fund_name": "Zurich Active Fixed Income",
+      "source_row": 96,
+      "source_name": "Zurich - Active Fixed Income Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-755926b86ffc3147",
+      "provider": "Zurich",
+      "fund_name": "Zurich 5 Star 5 Americas",
+      "source_row": 97,
+      "source_name": "Zurich - 5 Star 5 Americas Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-fdce3fe8fed8c698",
+      "provider": "Zurich",
+      "fund_name": "Zurich 5 Star 5 Asia Pacific",
+      "source_row": 98,
+      "source_name": "Zurich - 5 Star 5 Asia Pacific Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-45bb3ea466a53879",
+      "provider": "Zurich",
+      "fund_name": "Zurich 5 Star 5 Europe",
+      "source_row": 99,
+      "source_name": "Zurich - 5 Star 5 Europe Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-cef3864efef59b3e",
+      "provider": "Zurich",
+      "fund_name": "Zurich 5 Star 5 Global",
+      "source_row": 100,
+      "source_name": "Zurich - 5 Star 5 Global Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-233ca883b1df179e",
+      "provider": "Zurich",
+      "fund_name": "Zurich Active Asset Allocation",
+      "source_row": 101,
+      "source_name": "Zurich - Active Asset Allocation Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-b0c29a1a7a518ce1",
+      "provider": "Zurich",
+      "fund_name": "Zurich Indexed European ExUK Property",
+      "source_row": 102,
+      "source_name": "Zurich - Indexed European (Ex-UK) Property Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-bf10f74e074f3723",
+      "provider": "Zurich",
+      "fund_name": "Zurich Balanced",
+      "source_row": 103,
+      "source_name": "Zurich - Balanced Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-4ce6930c1ed5611d",
+      "provider": "Zurich",
+      "fund_name": "Zurich Cash",
+      "source_row": 104,
+      "source_name": "Zurich - Cash Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-2d63ba25c8f13c3e",
+      "provider": "Zurich",
+      "fund_name": "Zurich Dividend Growth",
+      "source_row": 105,
+      "source_name": "Zurich - Dividend Growth Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-b71db2fa01be378c",
+      "provider": "Zurich",
+      "fund_name": "Zurich Dynamic",
+      "source_row": 106,
+      "source_name": "Zurich - Dynamic Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-ded5ad51d214318a",
+      "provider": "Zurich",
+      "fund_name": "Zurich Eurozone Equity",
+      "source_row": 107,
+      "source_name": "Zurich - Eurozone Equity Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-b56b3d82be3fa3f0",
+      "provider": "Zurich",
+      "fund_name": "Zurich Global Select Growth",
+      "source_row": 108,
+      "source_name": "Zurich - Global Select Fund (Columbia Threadneedle)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-f72fca450f5b1529",
+      "provider": "Zurich",
+      "fund_name": "Zurich Gold",
+      "source_row": 109,
+      "source_name": "Zurich - Gold Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-63da619f9f41cf97",
+      "provider": "Zurich",
+      "fund_name": "Zurich Indexed Emerging Mkts Equity",
+      "source_row": 110,
+      "source_name": "Zurich - Indexed Emerging Markets Equity Fund (BlackRock)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-9d7af10ccfd74fca",
+      "provider": "Zurich",
+      "fund_name": "Zurich International Equity",
+      "source_row": 111,
+      "source_name": "Zurich - International Equity Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-b2f890f0c538e4a6",
+      "provider": "Zurich",
+      "fund_name": "Zurich Long Bond",
+      "source_row": 112,
+      "source_name": "Zurich - Long Bond Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-c78afcac43891eaf",
+      "provider": "Zurich",
+      "fund_name": "Zurich Performance",
+      "source_row": 113,
+      "source_name": "Zurich - Performance Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-f5b9bfbf6d60801c",
+      "provider": "Zurich",
+      "fund_name": "Zurich Indexed Eurozone Equity",
+      "source_row": 114,
+      "source_name": "Zurich - Indexed Eurozone Equity Fund (BlackRock)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-63f5b0b97f725fd3",
+      "provider": "Zurich",
+      "fund_name": "Zurich Indexed Global Equity",
+      "source_row": 115,
+      "source_name": "Zurich - Indexed Global Equity Fund (BlackRock)",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-c5abd0522abf576b",
+      "provider": "Zurich",
+      "fund_name": "Zurich Indexed Top Tech 100",
+      "source_row": 116,
+      "source_name": "Zurich - Indexed TopTech 100 Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-0d5926f4fec4c45e",
+      "provider": "Zurich",
+      "fund_name": "Zurich Prisma 2",
+      "source_row": 117,
+      "source_name": "Zurich - Prisma 2 Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-6868d0e4759011fa",
+      "provider": "Zurich",
+      "fund_name": "Zurich Prisma 3",
+      "source_row": 118,
+      "source_name": "Zurich - Prisma 3 Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-d66f6696c7c473bb",
+      "provider": "Zurich",
+      "fund_name": "Zurich Prisma 4",
+      "source_row": 119,
+      "source_name": "Zurich - Prisma 4 Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-7ef01292082875d1",
+      "provider": "Zurich",
+      "fund_name": "Zurich Prisma 5",
+      "source_row": 120,
+      "source_name": "Zurich - Prisma 5 Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "zurich-6c46b262799eec6c",
+      "provider": "Zurich",
+      "fund_name": "Zurich Prisma MAX",
+      "source_row": 121,
+      "source_name": "Zurich - Prisma Max Fund",
+      "decision": "Provider-scoped normalized name match"
+    },
+    {
+      "fund_id": "aviva-a0447f0377166f2d",
+      "provider": "Aviva",
+      "fund_name": "Aviva Irish Property Series M",
+      "source_row": 25,
+      "source_name": "Aviva Irish Property Fund Series M",
+      "decision": "Reviewed provider-specific share class / registered-name alias"
+    },
+    {
+      "fund_id": "aviva-a74cd6952dd3eccc",
+      "provider": "Aviva",
+      "fund_name": "Aviva Irish Property Series B",
+      "source_row": 26,
+      "source_name": "Aviva Irish Property Fund Series B",
+      "decision": "Reviewed provider-specific share class / registered-name alias"
+    },
+    {
+      "fund_id": "new-ireland-7ceb63a55f0b133b",
+      "provider": "New Ireland",
+      "fund_name": "New Ireland BNYM Global Real Ret Bond",
+      "source_row": 53,
+      "source_name": "New Ireland - BNY Mellon Global Real Return Fund",
+      "decision": "Reviewed provider-specific share class / registered-name alias"
+    }
+  ],
+  "missingActiveFunds": [
+    {
+      "fund_id": "aviva-6fc0579359efc77f",
+      "provider": "Aviva",
+      "fund_name": "Aviva AIMS Target Return Series B",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "aviva-953c0e3c23502fd9",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cantor Fitzgerald Multi Asset 30",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "aviva-204f484ddbad034e",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cantor Fitzgerald Multi Asset 50",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "aviva-2824cc841be19c5f",
+      "provider": "Aviva",
+      "fund_name": "Aviva Cantor Fitzgerald Multi Asset 70",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    },
+    {
+      "fund_id": "zurich-99132aa0f0302320",
+      "provider": "Zurich",
+      "fund_name": "Zurich SuperCAPP",
+      "reason": "No unambiguous corresponding row in the supplied workbook"
+    }
+  ],
+  "excludedWorkbookRows": [
+    {
+      "rows": [
+        13
+      ],
+      "reason": "Aviva High Yield Equity Fund Series 1 is not the active Aviva Series B share class."
+    },
+    {
+      "rows": [
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "reason": "Irish Life funds are outside Omega's active Aviva, New Ireland, Standard Life and Zurich register."
+    },
+    {
+      "rows": [
+        43
+      ],
+      "reason": "Royal London fund is outside Omega's active provider register."
+    },
+    {
+      "rows": [
+        50,
+        52,
+        57,
+        58,
+        60,
+        61,
+        62,
+        64
+      ],
+      "reason": "Older duplicate New Ireland rows; the selected active row has a later factsheet date recorded in Portfolio Analysis & Liquidity Notes."
+    }
+  ],
+  "notes": [
+    "Only active fund profiles are targeted; source rows outside the active Omega register are not added.",
+    "Portfolio data is stored in Portfolio_* fields and does not replace existing approved fund profile, factsheet, adviser-edited or source data.",
+    "Source workbook percentages are fractional decimals and are converted to percentage points for the app."
+  ]
+}

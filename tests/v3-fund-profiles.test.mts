@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {
-  ASSET,REGION,GICS,emptyFundProfile,sumProfile,normalizeProfile,profileWarnings,profileValidationErrors,
-  parseFundPaste,fundProfileSchema,computeLookThrough,performanceSummary,productGroup,type FundEntry
+  ASSET,REGION,GICS,PORTFOLIO_ASSET,emptyFundProfile,sumProfile,normalizeProfile,profileWarnings,profileValidationErrors,
+  parseFundPaste,fundProfileSchema,computeLookThrough,performanceSummary,productGroup,portfolioRiskEvidence,type FundEntry
 } from "../src/lib/v3-fund-profiles";
 import type {V3Portfolio} from "../src/lib/v3-portfolio";
 
@@ -206,6 +207,7 @@ test("Published Other remains separate from unknown, and the valuation reconcile
  const x=computeLookThrough(record,[{...entries[0],profile:p}]);
  assert.ok(Math.abs(sumProfile(p,ASSET)-100)<.01);
  assert.ok(Math.abs(x.other-3770)<.01);
+ assert.ok(Math.abs(x.nonEquity-38000)<.01,"published Other is not classified as non-equity");
  assert.equal(x.unclassified,0);
  assert.ok(Math.abs(x.otherClassified-41770)<.01);
  assert.ok(Math.abs(x.unclassifiedRegion-58230)<.01);
@@ -242,4 +244,114 @@ test("Issuer suffix variations consolidate confirmed constituent weights across 
  assert.equal(x.companies.length,1);
  assert.equal(x.companies[0].value,2400);
  assert.equal(x.companies[0].funds.length,2);
+});
+
+test("Portfolio workbook asset values drive look-through without replacing approved profile values",()=>{
+ const portfolioProfile={...fund,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",
+  Portfolio_Equity_Pct:40,Portfolio_Bonds_Pct:50,Portfolio_Property_Pct:0,
+  Portfolio_Alternatives_Pct:5,Portfolio_Cash_Pct:3,Portfolio_Published_Other_Pct:2,
+  Portfolio_Unclassified_Pct:0,Portfolio_Asset_Total_Pct:100};
+ const x=computeLookThrough(record,[{...entries[0],profile:portfolioProfile}]);
+ assert.equal(x.equity,40000);
+ assert.equal(x.bonds,50000);
+ assert.equal(x.alts,5000);
+ assert.equal(x.cash,3000);
+ assert.equal(x.other,2000);
+ assert.equal(portfolioProfile.Equity_Pct,60);
+ assert.equal(portfolioProfile.Bonds_Pct,40);
+});
+
+test("All 102 workbook fund updates pass the profile schema and preserve their source totals",()=>{
+ const source=JSON.parse(readFileSync(new URL("../audit/portfolio-lookup-changeset-2026-12-14.json",import.meta.url),"utf8"));
+ assert.equal(source.updates.length,102);
+ for(const update of source.updates){
+  const parsed=fundProfileSchema.parse({...emptyFundProfile(),Provider:update.provider,Fund_Name:update.fund_name,...update.proposed_portfolio_fields});
+  assert.equal(parsed.Portfolio_Source_Fund_Name,update.source_name);
+  assert.ok(parsed.Portfolio_Risk_Rating!==null&&parsed.Portfolio_Risk_Rating!>=1&&parsed.Portfolio_Risk_Rating!<=7);
+  assert.ok(parsed.Portfolio_Asset_Total_Pct!==null);
+  const factor=parsed.Portfolio_Asset_Normalization_Factor??1;
+  const operationalTotal=PORTFOLIO_ASSET.reduce((sum,key)=>sum+Number(parsed[key]??0),0)*factor;
+  assert.ok(Math.abs(operationalTotal-100)<.21,update.fund_name+" effective percentage total");
+ }
+});
+
+test("Workbook risk is used only as fallback and a conflict never overwrites a verified rating",()=>{
+ const portfolioProfile={...fund,Risk_Rating:5,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Risk_Rating:4};
+ const verified=computeLookThrough(record,[{...entries[0],profile:portfolioProfile}]);
+ assert.equal(verified.weightedPortfolioRisk,5);
+ assert.equal(verified.workbookRiskCovered,0);
+ assert.equal(verified.rows[0].riskDisplay,"5");
+ const noVerified={...portfolioProfile,Risk_Rating_Status:"Unverified" as const};
+ const fallback=computeLookThrough(record,[{...entries[0],profile:noVerified}]);
+ assert.equal(fallback.weightedPortfolioRisk,4);
+ assert.equal(fallback.workbookRiskCovered,100000);
+ assert.equal(fallback.rows[0].riskDisplay,"4*");
+});
+
+test("The requested third-party 3/7 rating takes precedence over the workbook 4/7 for IRIS 2033",()=>{
+ const iris={...fund,Provider:"New Ireland",Fund_Name:"New Ireland Passive IRIS 2033",
+  Risk_Rating:3,Risk_Rating_Status:"Unverified" as const,
+  Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Risk_Rating:4};
+ const evidence=portfolioRiskEvidence(iris);
+ assert.equal(evidence.verifiedRating,null);
+ assert.equal(evidence.thirdPartyRating,3);
+ assert.equal(evidence.workbookRating,4);
+ assert.equal(evidence.selectedRating,3);
+ const entry={...entries[0],id:"iris-2033",name:iris.Fund_Name,provider:iris.Provider,profile:iris};
+ const irisPortfolio={...record,holdings:record.holdings.map(h=>({...h,provider:iris.Provider,fundName:iris.Fund_Name,mappedFundId:entry.id}))};
+ const look=computeLookThrough(irisPortfolio,[entry]);
+ assert.equal(look.weightedRisk,null);
+ assert.equal(look.weightedPortfolioRisk,3);
+ assert.equal(look.thirdPartyRiskCovered,100000);
+ assert.equal(look.workbookRiskCovered,0);
+ assert.equal(look.rows[0].riskDisplay,"3*");
+ assert.equal(look.rows[0].riskSource,"Third-party source (not provider verified)");
+});
+
+test("Negative workbook residual is not treated as an asset and is normalized only for arithmetic",()=>{
+ const factor=100/100.6;
+ const portfolioProfile={...fund,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",
+  Portfolio_Equity_Pct:70,Portfolio_Bonds_Pct:30.5,Portfolio_Property_Pct:0,
+  Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:.1,
+  Portfolio_Unclassified_Pct:0,Portfolio_Raw_Unclassified_Pct:-.6,
+  Portfolio_Asset_Total_Pct:100,Portfolio_Asset_Normalization_Factor:factor};
+ const x=computeLookThrough(record,[{...entries[0],profile:portfolioProfile}]);
+ assert.ok(Math.abs(x.equity-70000*factor)<.001);
+ assert.ok(Math.abs(x.bonds-30500*factor)<.001);
+ assert.ok(Math.abs(x.other-100*factor)<.001);
+ assert.equal(x.unclassified,0);
+ assert.ok(Math.abs(x.equity+x.bonds+x.other-x.total)<.001);
+ assert.equal(portfolioProfile.Portfolio_Raw_Unclassified_Pct,-.6);
+});
+
+test("Whole-fund workbook regions and annualised returns retain separate denominators and missing coverage",()=>{
+ const second={...fund,Fund_Name:"Second Fund",Equity_Pct:60,Bonds_Pct:40,
+  Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Equity_Pct:60,
+  Portfolio_Bonds_Pct:40,Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,
+  Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:0,
+  Portfolio_Region_Europe_Pct:20,Portfolio_Region_US_Pct:30,Portfolio_Region_Asia_Pct:30,Portfolio_Region_Other_Pct:20,
+  Portfolio_Return_1Y_Pct:5,Portfolio_Return_3Y_Ann_Pct:4,Portfolio_Return_5Y_Ann_Pct:null,
+  Portfolio_Return_Quote_Basis:"Net of fees"};
+ const first={...fund,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Equity_Pct:50,
+  Portfolio_Bonds_Pct:40,Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,
+  Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:10,
+  Portfolio_Region_Europe_Pct:50,Portfolio_Region_US_Pct:30,Portfolio_Region_Asia_Pct:10,Portfolio_Region_Other_Pct:5,
+  Portfolio_Return_1Y_Pct:10,Portfolio_Return_3Y_Ann_Pct:8,Portfolio_Return_5Y_Ann_Pct:8,
+  Portfolio_Return_Quote_Basis:"Gross of AMC"};
+ const two={...record,holdings:[
+  {...record.holdings[0],value:60000},
+  {...record.holdings[0],id:"h2",fundName:second.Fund_Name,mappedFundId:"f2",value:40000}
+ ]};
+ const entries2=[{...entries[0],profile:first},{...entries[0],id:"f2",name:second.Fund_Name,profile:second}];
+ const x=computeLookThrough(two,entries2);
+ assert.equal(x.portfolioRegions.find(r=>r.name==="Europe")?.value,38000);
+ assert.equal(x.portfolioRegions.find(r=>r.name==="US")?.value,30000);
+ assert.equal(x.portfolioRegions.find(r=>r.name==="Asia")?.value,18000);
+ assert.equal(x.portfolioRegions.find(r=>r.name==="Region Other")?.value,11000);
+ assert.equal(x.unclassifiedPortfolioRegion,3000);
+ assert.equal(x.publishedReturns.find(r=>r.period==="1-year")?.returnPct,8);
+ assert.equal(x.publishedReturns.find(r=>r.period==="3-year annualised")?.returnPct,6.4);
+ assert.equal(x.publishedReturns.find(r=>r.period==="5-year annualised")?.returnPct,null);
+ assert.equal(x.publishedReturns.find(r=>r.period==="5-year annualised")?.coveragePct,60);
+ assert.equal(x.portfolioReturnBasisStatus,"Mixed return bases");
 });
