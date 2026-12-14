@@ -90,10 +90,14 @@ test("Matching queue hides every mapped holding, without removing its data from 
  assert.match(source("src/lib/pdf/v3-performance-report.tsx"),/computeLookThrough\(portfolio,funds\)/);
 });
 
-test("The Performance tab does not render dashboard sections 04 or 05, but manual editing and all PDF modes remain",()=>{
+test("Portfolio look-through renders only for a loaded portfolio, while the empty state stays uncluttered",()=>{
  const ui=source("src/components/v3-performance-workspace.tsx");
  const html=renderToStaticMarkup(React.createElement(V3PerformanceWorkspace));
- assert.doesNotMatch(ui,/04 · PORTFOLIO LOOK-THROUGH/);
+ assert.match(ui,/portfolio\.holdings\.length>0&&fundsLoaded/);
+ assert.match(ui,/Portfolio look-through &amp; published fund performance/);
+ assert.match(ui,/Workbook whole-fund regional mix/);
+ assert.match(ui,/Fund-level source detail, sector breakdown &amp; liquidity notes/);
+ assert.doesNotMatch(html,/04 · PORTFOLIO LOOK-THROUGH/);
  assert.doesNotMatch(ui,/05 · ACTUAL PERFORMANCE/);
  assert.doesNotMatch(html,/04 · PORTFOLIO LOOK-THROUGH/);
  assert.doesNotMatch(html,/05 · ACTUAL PERFORMANCE/);
