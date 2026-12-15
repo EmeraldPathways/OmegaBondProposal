@@ -222,7 +222,7 @@ function normalizedFundIdentity(provider:string,name:string){
  let fundName=normalize(name);
  // Zurich statement exports append these plan codes to the registered Prisma fund name.
  // Strip only these known terminal codes; never remove arbitrary parenthetical share classes.
- if(providerName==="zurich")fundName=fundName.replace(/\\s+(?:tasa|tasg)$/,"").trim();
+ if(providerName==="zurich")fundName=fundName.replace(/\s+(?:tasa|tasg)$/,"").trim();
  return fundName.startsWith(providerName+" ")?fundName.slice(providerName.length+1):fundName;
 }
 function resolveHoldingProfile(holding:V3Portfolio["holdings"][number],funds:FundEntry[],profiles:Map<string,FundProfile>){
