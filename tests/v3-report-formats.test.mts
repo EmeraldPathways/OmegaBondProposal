@@ -64,10 +64,10 @@ test("The Omega PDF matches the visual language of the four-page reference and p
  assert.match(pdf,/backgroundColor:C\.wine/,"maroon branded banner and headers");
  assert.match(pdf,/barColumn=\{1\}/,"in-cell horizontal percentage charts");
  assert.match(pdf,/barPct:r\.pct/,"GICS bars based on real fund allocations");
- assert.match(pdf,/>Verified Risk Rating<\/Text>/,"proposal-style verified risk rating label");
+ assert.match(pdf,/>Portfolio Risk Rating<\/Text>/,"portfolio risk rating label");
  assert.match(pdf,/#77777B.*#3879B9.*#727D34.*#008B79.*#703094.*#B6602D.*#E41E2B/,"all seven proposal risk colors");
  assert.match(pdf,/stroke="#101010"/,"selected risk outlined in black");
- assert.match(pdf,/Weighted verified risk:/,"only source-verified numeric risk enters the weighted rating");
+ assert.match(pdf,/Weighted portfolio risk:/,"weighted portfolio risk label");
  assert.match(pdf,/title:\{fontFamily:"Times-Roman"/);
  assert.match(pdf,/sectionTitle:\{color:C\.wine,fontFamily:"Times-Roman"/);
  assert.doesNotMatch(pdf,/Prepared for "\+portfolio\.clientName/,"no repeating client/source metadata");
@@ -78,7 +78,8 @@ test("The Omega PDF matches the visual language of the four-page reference and p
    "Section 07 must appear before Section 06 in full dossier render order");
  assert.match(pdf,/n=\{compact\?"01":"07"\}/);
  assert.match(pdf,/n=\{compact\?"02":"06"\}/);
- assert.match(pdf,/Performance Methodology & Risk Warning/);
+ assert.doesNotMatch(pdf,/Performance Methodology & Risk Warning|Net investment equals|cumulative percentage return divides|Past performance is not a reliable guide/,"requested methodology and risk-warning note is absent");
+ assert.doesNotMatch(pdf,/Top-10 holdings may include|Unweighted names are alphabetical|not an exposure ranking|proxy and client-input asset allocations are retained/,"requested holdings and proxy notes are absent");
 });
 
 test("The 29 source fund profiles and real Top-10 constituent lists still fit all five target page counts",async()=>{
