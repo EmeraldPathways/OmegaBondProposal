@@ -81,16 +81,17 @@ export type FundEntry={id:string;provider:string;name:string;profile:FundProfile
 export function portfolioRiskEvidence(profile:FundProfile){
  const stored=profile.Risk_Rating==null?null:Number(profile.Risk_Rating);
  const verifiedRating=profile.Risk_Rating_Status==="Verified"&&stored!==null&&Number.isFinite(stored)&&stored>=1&&stored<=7?stored:null;
- const thirdPartyEntry=getFundRiskRating({provider:profile.Provider,name:profile.Fund_Name});
- const thirdPartyRating=thirdPartyEntry?.verification==="Third-party"&&thirdPartyEntry.rating!==null&&thirdPartyEntry.rating>=1&&thirdPartyEntry.rating<=7?thirdPartyEntry.rating:null;
+ const sourceEntry=getFundRiskRating({provider:profile.Provider,name:profile.Fund_Name});
+ const providerRating=sourceEntry?.verification!=="Third-party"&&sourceEntry?.rating!=null&&sourceEntry.rating>=1&&sourceEntry.rating<=7?sourceEntry.rating:null;
+ const thirdPartyRating=sourceEntry?.verification==="Third-party"&&sourceEntry.rating!==null&&sourceEntry.rating>=1&&sourceEntry.rating<=7?sourceEntry.rating:null;
  const source=profile as unknown as Record<string,unknown>;
  const sourceRisk=source.Portfolio_Risk_Rating==null?null:Number(source.Portfolio_Risk_Rating);
  const workbookRating=sourceRisk!==null&&Number.isFinite(sourceRisk)&&sourceRisk>=1&&sourceRisk<=7?sourceRisk:null;
  const reconciledWorkbookRating=profile.Portfolio_Risk_Status==="Reconciled"?workbookRating:null;
- const selectedRating=reconciledWorkbookRating??verifiedRating??thirdPartyRating??workbookRating;
- const selectedSource=reconciledWorkbookRating!==null?"reconciled workbook (not provider verified)":verifiedRating!==null?"verified profile":thirdPartyRating!==null?"Third-party source (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
- const display=reconciledWorkbookRating!==null?String(reconciledWorkbookRating):verifiedRating!==null?String(verifiedRating):thirdPartyRating!==null?String(thirdPartyRating)+"*":workbookRating!==null?String(workbookRating)+"*":profile.Risk_Rating_Status==="Qualitative"?(profile.Risk_Qualitative_Label||"Qualitative"):stored!==null?"Unverified":"—";
- return {verifiedRating,thirdPartyRating,workbookRating,reconciledWorkbookRating,selectedRating,selectedSource,display};
+ const selectedRating=reconciledWorkbookRating??verifiedRating??providerRating??thirdPartyRating??workbookRating;
+ const selectedSource=reconciledWorkbookRating!==null?"reconciled workbook (not provider verified)":verifiedRating!==null?"verified profile":providerRating!==null?"provider source":thirdPartyRating!==null?"Third-party source (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
+ const display=reconciledWorkbookRating!==null?String(reconciledWorkbookRating):verifiedRating!==null?String(verifiedRating):providerRating!==null?String(providerRating):thirdPartyRating!==null?String(thirdPartyRating)+"*":workbookRating!==null?String(workbookRating)+"*":profile.Risk_Rating_Status==="Qualitative"?(profile.Risk_Qualitative_Label||"Qualitative"):stored!==null?"Unverified":"—";
+ return {verifiedRating,providerRating,thirdPartyRating,workbookRating,reconciledWorkbookRating,selectedRating,selectedSource,display};
  }
 export function emptyFundProfile():FundProfile {
  const item:Record<string,unknown>={Provider:"",Fund_Name:"",Factsheet_Date:"N/A",Asset_Basis:"Unsplit",Region_Basis:"Unsplit",GICS_Basis:"Unsplit",Risk_Rating:null,Risk_Rating_Status:"Unverified",Top10:[],Mandate_Assets:[]};
@@ -217,7 +218,11 @@ function constituentKey(name:string){
 }
 function normalizedFundIdentity(provider:string,name:string){
  const normalize=(value:string)=>value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
- const providerName=normalize(provider),fundName=normalize(name);
+ const providerName=normalize(provider);
+ let fundName=normalize(name);
+ // Zurich statement exports append these plan codes to the registered Prisma fund name.
+ // Strip only these known terminal codes; never remove arbitrary parenthetical share classes.
+ if(providerName==="zurich")fundName=fundName.replace(/\\s+(?:tasa|tasg)$/,"").trim();
  return fundName.startsWith(providerName+" ")?fundName.slice(providerName.length+1):fundName;
 }
 function resolveHoldingProfile(holding:V3Portfolio["holdings"][number],funds:FundEntry[],profiles:Map<string,FundProfile>){
