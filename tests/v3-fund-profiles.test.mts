@@ -247,7 +247,7 @@ test("Issuer suffix variations consolidate confirmed constituent weights across 
 });
 
 test("Portfolio workbook asset values drive look-through without replacing approved profile values",()=>{
- const portfolioProfile={...fund,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",
+ const portfolioProfile={...fund,Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",
   Portfolio_Equity_Pct:40,Portfolio_Bonds_Pct:50,Portfolio_Property_Pct:0,
   Portfolio_Alternatives_Pct:5,Portfolio_Cash_Pct:3,Portfolio_Published_Other_Pct:2,
   Portfolio_Unclassified_Pct:0,Portfolio_Asset_Total_Pct:100};
@@ -300,7 +300,7 @@ test("The five newly supplied workbook rows use four whole-fund regions and reta
 });
 
 test("Workbook risk is used only as fallback and a conflict never overwrites a verified rating",()=>{
- const portfolioProfile={...fund,Risk_Rating:5,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Risk_Rating:4};
+ const portfolioProfile={...fund,Risk_Rating:5,Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",Portfolio_Risk_Rating:4};
  const verified=computeLookThrough(record,[{...entries[0],profile:portfolioProfile}]);
  assert.equal(verified.weightedPortfolioRisk,5);
  assert.equal(verified.workbookRiskCovered,0);
@@ -312,10 +312,26 @@ test("Workbook risk is used only as fallback and a conflict never overwrites a v
  assert.equal(fallback.rows[0].riskDisplay,"4*");
 });
 
+test("Reconciled workbook risk drives portfolio reports without replacing the approved fund rating",()=>{
+ const reconciled={...fund,Risk_Rating:5,Portfolio_Risk_Rating:4,Portfolio_Risk_Status:"Reconciled" as const};
+ const evidence=portfolioRiskEvidence(reconciled);
+ assert.equal(evidence.verifiedRating,5);
+ assert.equal(evidence.selectedRating,4);
+ assert.equal(evidence.selectedSource,"reconciled workbook (not provider verified)");
+ assert.equal(evidence.display,"4");
+ const look=computeLookThrough(record,[{...entries[0],profile:reconciled}]);
+ assert.equal(look.weightedRisk,5);
+ assert.equal(look.weightedPortfolioRisk,4);
+ assert.equal(look.workbookRiskCovered,100000);
+ assert.equal(look.portfolioRiskBands.medium,100000);
+ assert.equal(look.rows[0].riskDisplay,"4");
+ assert.equal(look.rows[0].riskSource,"reconciled workbook (not provider verified)");
+ assert.equal(reconciled.Risk_Rating,5);
+});
 test("The requested third-party 3/7 rating takes precedence over the workbook 4/7 for IRIS 2033",()=>{
  const iris={...fund,Provider:"New Ireland",Fund_Name:"New Ireland Passive IRIS 2033",
   Risk_Rating:3,Risk_Rating_Status:"Unverified" as const,
-  Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Risk_Rating:4};
+  Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",Portfolio_Risk_Rating:4};
  const evidence=portfolioRiskEvidence(iris);
  assert.equal(evidence.verifiedRating,null);
  assert.equal(evidence.thirdPartyRating,3);
@@ -334,7 +350,7 @@ test("The requested third-party 3/7 rating takes precedence over the workbook 4/
 
 test("Negative workbook residual is not treated as an asset and is normalized only for arithmetic",()=>{
  const factor=100/100.6;
- const portfolioProfile={...fund,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",
+ const portfolioProfile={...fund,Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",
   Portfolio_Equity_Pct:70,Portfolio_Bonds_Pct:30.5,Portfolio_Property_Pct:0,
   Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:.1,
   Portfolio_Unclassified_Pct:0,Portfolio_Raw_Unclassified_Pct:-.6,
@@ -350,13 +366,13 @@ test("Negative workbook residual is not treated as an asset and is normalized on
 
 test("Whole-fund workbook regions and annualised returns retain separate denominators and missing coverage",()=>{
  const second={...fund,Fund_Name:"Second Fund",Equity_Pct:60,Bonds_Pct:40,
-  Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Equity_Pct:60,
+  Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",Portfolio_Equity_Pct:60,
   Portfolio_Bonds_Pct:40,Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,
   Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:0,
   Portfolio_Region_Europe_Pct:20,Portfolio_Region_US_Pct:30,Portfolio_Region_Asia_Pct:30,Portfolio_Region_Other_Pct:20,
   Portfolio_Return_1Y_Pct:5,Portfolio_Return_3Y_Ann_Pct:4,Portfolio_Return_5Y_Ann_Pct:null,
   Portfolio_Return_Quote_Basis:"Net of fees"};
- const first={...fund,Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Equity_Pct:50,
+ const first={...fund,Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",Portfolio_Equity_Pct:50,
   Portfolio_Bonds_Pct:40,Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,
   Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:10,
   Portfolio_Region_Europe_Pct:50,Portfolio_Region_US_Pct:30,Portfolio_Region_Asia_Pct:10,Portfolio_Region_Other_Pct:5,

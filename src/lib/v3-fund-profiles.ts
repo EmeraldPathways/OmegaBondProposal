@@ -6,7 +6,7 @@ import {getFundRiskRating} from "@/lib/fund-risk-ratings";
 export const ASSET=["Equity_Pct","Bonds_Pct","Property_Pct","Alts_Pct","Cash_Pct","Other_Pct","Unclassified_Pct"] as const;
 export const REGION=["Reg_NorthAmerica_Pct","Reg_Eurozone_Pct","Reg_UK_Pct","Reg_OtherEurope_Pct","Reg_APAC_EM_Pct","Reg_Unsplit_Other_Pct"] as const;
 export const GICS=["GICS_IT_Pct","GICS_Financials_Pct","GICS_Industrials_Pct","GICS_HealthCare_Pct","GICS_ConsDisc_Pct","GICS_CommSvcs_Pct","GICS_ConsStaples_Pct","GICS_Materials_Pct","GICS_Energy_Pct","GICS_Utilities_Pct","GICS_RealEstate_Pct"] as const;
-/** Values from the 14 Dec workbook are kept in a portfolio-only namespace.
+/** Final user-reviewed whole-fund lookup values are kept in a portfolio-only namespace.
  * They do not overwrite the approved fund profile or its equity-only regions/GICS. */
 export const PORTFOLIO_ASSET=["Portfolio_Equity_Pct","Portfolio_Bonds_Pct","Portfolio_Property_Pct","Portfolio_Alternatives_Pct","Portfolio_Cash_Pct","Portfolio_Published_Other_Pct","Portfolio_Unclassified_Pct"] as const;
 export const PORTFOLIO_REGION=["Portfolio_Region_Europe_Pct","Portfolio_Region_US_Pct","Portfolio_Region_Asia_Pct","Portfolio_Region_Other_Pct"] as const;
@@ -86,11 +86,12 @@ export function portfolioRiskEvidence(profile:FundProfile){
  const source=profile as unknown as Record<string,unknown>;
  const sourceRisk=source.Portfolio_Risk_Rating==null?null:Number(source.Portfolio_Risk_Rating);
  const workbookRating=sourceRisk!==null&&Number.isFinite(sourceRisk)&&sourceRisk>=1&&sourceRisk<=7?sourceRisk:null;
- const selectedRating=verifiedRating??thirdPartyRating??workbookRating;
- const selectedSource=verifiedRating!==null?"verified profile":thirdPartyRating!==null?"third-party (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
- const display=verifiedRating!==null?String(verifiedRating):thirdPartyRating!==null?String(thirdPartyRating)+"*":workbookRating!==null?String(workbookRating)+"*":profile.Risk_Rating_Status==="Qualitative"?(profile.Risk_Qualitative_Label||"Qualitative"):stored!==null?"Unverified":"—";
- return {verifiedRating,thirdPartyRating,workbookRating,selectedRating,selectedSource,display};
-}
+ const reconciledWorkbookRating=profile.Portfolio_Risk_Status==="Reconciled"?workbookRating:null;
+ const selectedRating=reconciledWorkbookRating??verifiedRating??thirdPartyRating??workbookRating;
+ const selectedSource=reconciledWorkbookRating!==null?"reconciled workbook (not provider verified)":verifiedRating!==null?"verified profile":thirdPartyRating!==null?"third-party (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
+ const display=reconciledWorkbookRating!==null?String(reconciledWorkbookRating):verifiedRating!==null?String(verifiedRating):thirdPartyRating!==null?String(thirdPartyRating)+"*":workbookRating!==null?String(workbookRating)+"*":profile.Risk_Rating_Status==="Qualitative"?(profile.Risk_Qualitative_Label||"Qualitative"):stored!==null?"Unverified":"—";
+ return {verifiedRating,thirdPartyRating,workbookRating,reconciledWorkbookRating,selectedRating,selectedSource,display};
+ }
 export function emptyFundProfile():FundProfile {
  const item:Record<string,unknown>={Provider:"",Fund_Name:"",Factsheet_Date:"N/A",Asset_Basis:"Unsplit",Region_Basis:"Unsplit",GICS_Basis:"Unsplit",Risk_Rating:null,Risk_Rating_Status:"Unverified",Top10:[],Mandate_Assets:[]};
  for(const key of [...ASSET,...REGION,...GICS])item[key]=null;
@@ -236,6 +237,7 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
  const sectors:Array<{name:string;field:string;value:number}>=sectorFields.map(([name,field])=>({name,field,value:0}));
  const top=new Map<string,{name:string,value:number,pool:number,funds:Set<string>}>();
  const riskBands={low:0,lowMed:0,medium:0,medHigh:0,high:0};
+ const portfolioRiskBands={low:0,lowMed:0,medium:0,medHigh:0,high:0};
  let total=0,equity=0,bonds=0,property=0,alts=0,cash=0,other=0,proxyAsset=0,unclassified=0,unclassifiedSector=0,unclassifiedRegion=0,confirmed=0,unsplit=0,rated=0,riskSum=0,portfolioRiskValue=0,portfolioRiskSum=0,thirdPartyRiskValue=0,workbookRiskValue=0;
  const owners=new Map<string,number>();const providers=new Set<string>(),policies=new Set<string>(),uniqueFunds=new Set<string>();
  const rows=portfolio.holdings.map(h=>{
@@ -245,21 +247,27 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
   if(!p){unsplit+=h.value;unclassified+=h.value;unclassifiedPortfolioRegion+=h.value;return {...h,profile:null as FundProfile|null,risk:null as number|null,riskDisplay:"—",riskSource:"Not available",equityPct:0,equityValue:0};}
   uniqueFunds.add(p.Fund_Name);
   const source=(p as unknown as Record<string,unknown>);
-  const riskEvidence=portfolioRiskEvidence(p);
-  const risk=riskEvidence.verifiedRating;
-  const workbookRisk=riskEvidence.workbookRating;
-  const thirdPartyRisk=riskEvidence.thirdPartyRating;
-  const riskDisplay=riskEvidence.display;
-  const riskSource=risk!==null?"Existing verified fund profile":thirdPartyRisk!==null?"Third-party source (not provider verified)":workbookRisk!==null?"Workbook-reported (not independently reverified)":p.Risk_Rating!=null?"Unverified":"Not available";
-  if(risk!==null){
-   rated+=h.value;riskSum+=h.value*risk;
-   if(risk<=2)riskBands.low+=h.value;else if(risk===3)riskBands.lowMed+=h.value;
-   else if(risk===4)riskBands.medium+=h.value;else if(risk===5)riskBands.medHigh+=h.value;else riskBands.high+=h.value;
-  }
-  const selectedRisk=risk??thirdPartyRisk??workbookRisk;
-  if(selectedRisk!==null){portfolioRiskValue+=h.value;portfolioRiskSum+=h.value*selectedRisk;if(risk===null&&thirdPartyRisk!==null)thirdPartyRiskValue+=h.value;else if(risk===null&&workbookRisk!==null)workbookRiskValue+=h.value;}
-  // Preserve published percentages in the profile. For arithmetic only, offset
-  // minor published rounding so that euro exposures reconcile to the holding.
+   const riskEvidence=portfolioRiskEvidence(p);
+   const risk=riskEvidence.verifiedRating;
+   const workbookRisk=riskEvidence.workbookRating;
+   const thirdPartyRisk=riskEvidence.thirdPartyRating;
+   const selectedRisk=riskEvidence.selectedRating;
+   const riskDisplay=riskEvidence.display;
+   const riskSource=selectedRisk!==null?riskEvidence.selectedSource:p.Risk_Rating!=null?"Unverified":"Not available";
+   if(risk!==null){
+    rated+=h.value;riskSum+=h.value*risk;
+    if(risk<=2)riskBands.low+=h.value;else if(risk===3)riskBands.lowMed+=h.value;
+    else if(risk===4)riskBands.medium+=h.value;else if(risk===5)riskBands.medHigh+=h.value;else riskBands.high+=h.value;
+   }
+   if(selectedRisk!==null){
+    portfolioRiskValue+=h.value;portfolioRiskSum+=h.value*selectedRisk;
+    if(selectedRisk<=2)portfolioRiskBands.low+=h.value;else if(selectedRisk===3)portfolioRiskBands.lowMed+=h.value;
+    else if(selectedRisk===4)portfolioRiskBands.medium+=h.value;else if(selectedRisk===5)portfolioRiskBands.medHigh+=h.value;else portfolioRiskBands.high+=h.value;
+    if(riskEvidence.reconciledWorkbookRating!==null||(risk===null&&thirdPartyRisk===null&&workbookRisk!==null))workbookRiskValue+=h.value;
+    else if(risk===null&&thirdPartyRisk!==null)thirdPartyRiskValue+=h.value;
+   }
+   // Preserve published percentages in the profile. For arithmetic only, offset
+   // minor published rounding so that euro exposures reconcile to the holding.
   const usesPortfolioAsset=PORTFOLIO_ASSET.slice(0,6).some(key=>source[key]!=null);
   const assetValue=(portfolioKey:string,profileKey:string)=>Number((usesPortfolioAsset?source[portfolioKey]:source[profileKey])??0);
   const equityPct=assetValue("Portfolio_Equity_Pct","Equity_Pct"),
@@ -342,7 +350,7 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
  return {total,equity,bonds,property,alts,cash,other,proxyAsset,unclassified,unclassifiedRegion,nonEquity:bonds+property+alts+cash,otherClassified:bonds+property+alts+cash+other,confirmed,unsplit,rated,unrated:total-rated,
   weightedRisk:rated?riskSum/rated:null,weightedPortfolioRisk:portfolioRiskValue?portfolioRiskSum/portfolioRiskValue:null,
   portfolioRiskCovered:portfolioRiskValue,portfolioRiskCoveragePct:total?portfolioRiskValue/total*100:0,
-  thirdPartyRiskCovered:thirdPartyRiskValue,workbookRiskCovered:workbookRiskValue,riskBands,providers:providers.size,policies:policies.size,funds:uniqueFunds.size,
+  thirdPartyRiskCovered:thirdPartyRiskValue,workbookRiskCovered:workbookRiskValue,riskBands,portfolioRiskBands,providers:providers.size,policies:policies.size,funds:uniqueFunds.size,
   portfolioRegions:portfolioRegions.map(region=>({...region,pct:total?region.value/total*100:0})),
   unclassifiedPortfolioRegion,portfolioRegionCoveragePct:total?Math.max(0,(total-unclassifiedPortfolioRegion)/total*100):0,
   publishedReturns,portfolioReturnBases:[...portfolioReturnBases],portfolioReturnBasisStatus:portfolioReturnBases.size>1?"Mixed return bases":portfolioReturnBases.values().next().value??"Not stated",

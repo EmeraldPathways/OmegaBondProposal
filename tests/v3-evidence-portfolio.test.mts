@@ -9,7 +9,7 @@ import {portfolioAnalysis,type V3Portfolio} from "../src/lib/v3-portfolio";
 import V3PerformancePdf from "../src/lib/pdf/v3-performance-report";
 
 const baseline=JSON.parse(readFileSync(new URL("../audit/funds-baseline-2026-12-10.json",import.meta.url),"utf8"));
-const workbookChanges=JSON.parse(readFileSync(new URL("../audit/portfolio-lookup-changeset-2026-12-14.json",import.meta.url),"utf8"));
+const workbookChanges=JSON.parse(readFileSync(new URL("../audit/portfolio-lookup-changeset-2026-12-15.json",import.meta.url),"utf8"));
 const workbookFields=new Map<string,any>(workbookChanges.updates.map((item:any)=>[item.fund_id,item.proposed_portfolio_fields]));
 const riskLedger=JSON.parse(readFileSync(new URL("../audit/risk-profile-verification-2026-12-10.json",import.meta.url),"utf8"));
 const riskEvidence=new Map<string,any>(riskLedger.funds.map((item:any)=>[item.fund_id,item]));
@@ -44,6 +44,48 @@ const portfolio:V3Portfolio={
   invested:amounts[i]-1000,withdrawn:0,currentValue:amounts[i]}))
 };
 
+
+test("Final 15 December lookup reconciles all 107 active funds and four-region mix",()=>{
+ assert.equal(workbookChanges.updates.length,107);
+ assert.equal(workbookChanges.validation.exactNormalizedIdentityMatches,107);
+ assert.equal(workbookChanges.validation.extrasExcluded,9);
+ assert.equal(workbookChanges.validation.positiveUnclassifiedCount,2);
+ assert.equal(workbookChanges.validation.negativeRawUnclassifiedCount,6);
+ assert.equal(workbookChanges.validation.reconciledRegionGapCount,0);
+ assert.equal(workbookChanges.validation.derivedRegionalMappings[0].finalEuropePct,43.6);
+ for(const item of workbookChanges.updates){
+  const p=item.proposed_portfolio_fields;
+  const known=p.Portfolio_Equity_Pct+p.Portfolio_Bonds_Pct+p.Portfolio_Property_Pct+
+   p.Portfolio_Alternatives_Pct+p.Portfolio_Cash_Pct+p.Portfolio_Published_Other_Pct+
+   p.Portfolio_Unclassified_Pct;
+  assert.ok(Math.abs(known*p.Portfolio_Asset_Normalization_Factor-100)<.01,item.fund_name+" asset total");
+  assert.ok(Math.abs(p.Portfolio_Region_Europe_Pct+p.Portfolio_Region_US_Pct+
+   p.Portfolio_Region_Asia_Pct+p.Portfolio_Region_Other_Pct-100)<.01,item.fund_name+" region total");
+  assert.equal(p.Portfolio_Asset_Status,"Reconciled");
+  assert.equal(p.Portfolio_Risk_Status,"Reconciled");
+  assert.ok(Number.isInteger(p.Portfolio_Risk_Rating)&&p.Portfolio_Risk_Rating>=1&&p.Portfolio_Risk_Rating<=7);
+ }
+ const slItem=workbookChanges.updates.find((item:any)=>item.fund_name==="Standard Life Ireland MyFolio Active II")!;
+ const niItem=workbookChanges.updates.find((item:any)=>item.fund_name==="New Ireland Income & Growth")!;
+ const selected=[slItem,niItem];
+ const sampleFunds:FundEntry[]=selected.map((item:any)=>{
+  const row=baseline.rows.find((r:any)=>r.fund_id===item.fund_id);
+  return {id:item.fund_id,name:item.fund_name,provider:item.provider,
+   profile:{...profileFor(item.fund_id,row.payload),...item.proposed_portfolio_fields},version:row.version,custom:false};
+ });
+ const p={...portfolio,holdings:sampleFunds.map((f,i)=>({...portfolio.holdings[0],id:"final-"+i,
+   provider:f.provider,fundName:f.name,policyNumber:"FINAL-"+i,value:50000,mappedFundId:f.id})),
+  policies:sampleFunds.map((f,i)=>({...portfolio.policies[0],id:"final-policy-"+i,
+   provider:f.provider,policyNumber:"FINAL-"+i,invested:49000,currentValue:50000}))};
+ const x=computeLookThrough(p,sampleFunds);
+ assert.equal(x.total,100000);
+ assert.ok(Math.abs(x.equity+x.bonds+x.property+x.alts+x.cash+x.other+x.unclassified-x.total)<.01);
+ assert.equal(x.unclassified,0);
+ assert.equal(x.unclassifiedPortfolioRegion,0);
+ assert.ok(Math.abs(x.portfolioRegions.reduce((sum,r)=>sum+r.value,0)-x.total)<.01);
+ assert.equal(x.weightedPortfolioRisk,4);
+});
+
 test("Evidence-backed multi-provider portfolio reconciles unknown, Other, regions and risk",()=>{
  const x=computeLookThrough(portfolio,funds);
  assert.equal(portfolioAnalysis(portfolio).difference,0);
@@ -62,7 +104,7 @@ test("Evidence-backed multi-provider portfolio reconciles unknown, Other, region
  assert.ok(Math.abs(x.sectors.reduce((a,r)=>a+r.value,0)-x.equity)<.2);
 });
 
-test("All five PDF formats render evidence-backed funds and disclose incomplete allocation",async()=>{
+test("All five PDF formats render without the removed fund-data appendix",async()=>{
  for(const format of V3_REPORT_FORMATS){
   const buffer=await renderToBuffer(V3PerformancePdf({portfolio:{...portfolio,reportMode:format.id},funds}));
   if(process.env.OMEGA_AUDIT_OUTPUT){
@@ -77,15 +119,11 @@ test("All five PDF formats render evidence-backed funds and disclose incomplete 
   const content=pages.map(p=>p.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
   if(format.id!=="performance"){
    assert.match(content,/240,000/,format.id+" portfolio valuation");
-   assert.match(content,/Aviva Fix Alloc ESG 80|Aviva Fixed ESG 80/,format.id+" mapped holding");
+   assert.match(content,/Unclassified/i,format.id+" retains any unclassified aggregate exposure");
   }
-  assert.match(content,/Numeric Asset Allocation Unavailable/,format.id+" names the unsplit fund data clearly");
-  assert.match(content,/Aviva AIMS Target Return Series B/,format.id+" retains the unsplit fund in the disclosure");
-  if(format.id==="dossier"){
-   assert.match(content,/Unclassified \/ Not Disclosed/);
-   assert.match(content,/Other \(Published\)/);
-   assert.match(content,/Risk Rating/);
-  }
+  if(format.id==="dossier")assert.match(content,/Risk Rating/);
+  assert.doesNotMatch(content,/(These regional figures use the workbook|Published asset splits within|Names without weights are alphabetical|Only sourced equity GICS percentages|Proxy and client-input asset allocations are itemized separately|Look-through uses saved fund profiles and uploaded holdings|The verified risk profile excludes|Performance Methodology & Risk Warning|Net investment equals total contributions less withdrawals|Past performance is not a reliable guide to future performance)/i,
+   format.id+" removes all user-identified PDF notes");
   assert.doesNotMatch(content,/Published Fund Data & Method Notes|Portfolio Asset Allocation & Risk by Fund|Source Breakdown Detail & Portfolio Analysis \/ Liquidity Notes/,
    format.id+" omits the workbook appendix and any following pages");
   await task.destroy();
@@ -96,8 +134,8 @@ test("All five PDF formats omit the workbook data appendix and its following det
  const name="Illustrative Workbook Balanced Fund";
  const sourceProfile={...emptyFundProfile(),Provider:"Aviva",Fund_Name:name,
   Risk_Rating:5,Risk_Rating_Status:"Verified" as const,
-  Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Source_Row:12,
-  Portfolio_Data_Received_On:"2026-12-14",Portfolio_Asset_Status:"Reported" as const,
+  Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",Portfolio_Source_Row:12,
+  Portfolio_Data_Received_On:"2026-12-15",Portfolio_Asset_Status:"Reported" as const,
   Portfolio_Asset_Total_Pct:99.5,Portfolio_Raw_Unclassified_Pct:-.5,
   Portfolio_Equity_Pct:60,Portfolio_Bonds_Pct:39.5,Portfolio_Property_Pct:0,
   Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,
@@ -118,7 +156,7 @@ test("All five PDF formats omit the workbook data appendix and its following det
   assert.ok(pdf.numPages>=format.pages,format.id+" retains all base sections");
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Portfolio Asset Allocation & Risk by Fund|Source Breakdown Detail & Portfolio Analysis \/ Liquidity Notes|Daily dealing; settlement generally T\+3/i,
+  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Portfolio Asset Allocation & Risk by Fund|Source Breakdown Detail & Portfolio Analysis \/ Liquidity Notes|Daily dealing; settlement generally T\+3|Performance Methodology & Risk Warning|Third-party or workbook-reported rating; not provider verified/i,
    format.id+" omits this page and all later workbook-detail pages");
   await task.destroy();
  }
@@ -128,7 +166,7 @@ test("All five PDF formats omit appendix-only portfolio-risk details",async()=>{
  const name="New Ireland Passive IRIS 2033";
  const profile={...emptyFundProfile(),Provider:"New Ireland",Fund_Name:name,
   Risk_Rating:3,Risk_Rating_Status:"Unverified" as const,
-  Portfolio_Source_File:"Fund_Lookup_Table 14.12.26.xlsx",Portfolio_Source_Row:31,
+  Portfolio_Source_File:"Fund_Lookup_Table Updated(2).xlsx",Portfolio_Source_Row:31,
   Portfolio_Asset_Status:"Reported" as const,Portfolio_Asset_Total_Pct:100,
   Portfolio_Equity_Pct:40,Portfolio_Bonds_Pct:60,Portfolio_Property_Pct:0,
   Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,
@@ -145,10 +183,8 @@ test("All five PDF formats omit appendix-only portfolio-risk details",async()=>{
   const pdf=await task.promise;
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Weighted portfolio risk: 3\.00 \/ 7|3\/7 third-party \(not provider verified\)|workbook reports 4\/7 and the conflict is retained for review/i,
+  assert.doesNotMatch(content,/Published Fund Data & Method Notes|Weighted portfolio risk: 3\.00 \/ 7|3\/7 third-party \(not provider verified\)|workbook reports 4\/7 and the conflict is retained for review|Third-party or workbook-reported rating; not provider verified/i,
    format.id+" omits the removed appendix details");
-  if(format.id==="performance")assert.match(content,/3\*.*Third-party or workbook-reported rating; not provider verified/s,
-   "the retained holdings page explains its asterisked rating");
   await task.destroy();
  }
 });
@@ -175,13 +211,15 @@ test("All report formats keep proxy asset allocations separate from sourced expo
   assert.ok(pdf.numPages>=format.pages,format.id+" keeps its standard sections with proxy disclosure");
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  assert.match(content,/Proxy/i,format.id+" labels the unverified proxy basis");
-  if(format.id!=="performance")assert.match(content,/Proxy \/ Client-Input Allocation/,format.id+" separates proxy allocation from sourced totals");
+  if(format.id!=="performance"){
+   assert.match(content,/Proxy/i,format.id+" labels the unverified proxy basis");
+   assert.match(content,/Proxy \/ Client-Input Allocation/,format.id+" separates proxy allocation from sourced totals");
+  }
   await task.destroy();
  }
 });
 
-test("All report formats show sourced proxy percentages and qualitative-only mandate classification",async()=>{
+test("All report formats omit the fund-level proxy allocation schedule",async()=>{
  const names=["New Ireland PruFund Growth","Aviva AIMS Target Return Series B"];
  const selected:FundEntry[]=baseline.rows.filter((row:any)=>names.includes(row.name)).map((row:any)=>({
   id:row.fund_id,name:row.name,provider:row.provider,profile:profileFor(row.fund_id,row.payload),
@@ -193,26 +231,16 @@ test("All report formats show sourced proxy percentages and qualitative-only man
   policyNumber:h.policyNumber,policyType:"Pension",startDate:"2020-01-01",
   invested:50000,withdrawn:0,currentValue:50000}));
  const p={...portfolio,holdings,policies};
- const look=computeLookThrough(p,selected);
- assert.equal(look.total,100000);
- assert.equal(look.proxyAsset,50000);
- assert.equal(look.unclassified,50000);
- assert.equal(look.equity,0);
- assert.equal(look.bonds,0);
  for(const format of V3_REPORT_FORMATS){
   const buffer=await renderToBuffer(V3PerformancePdf({portfolio:{...p,reportMode:format.id},funds:selected}));
   const task=getDocument({data:new Uint8Array(buffer),useSystemFonts:true});
   const pdf=await task.promise;
-  assert.ok(pdf.numPages>=format.pages,format.id+" keeps its standard sections with remaining data notes");
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  assert.match(content,/Fund-Level Proxy Asset Allocations/,format.id+" publishes proxy percentages by fund");
-  assert.match(content,/43\.5%/,format.id+" retains the published equity weight");
-  assert.match(content,/Mandate Disclosed; Numeric Mix Unavailable/,format.id+" shows the mandate without substituting weights");
-  assert.match(content,/Multi-strategy \/ absolute return/,format.id+" identifies the AIMS mandate");
-  assert.match(content,/(100\.00% un-split|100\.0% unclassified|unclassified 100\.0%)/,format.id+" preserves the AIMS numeric unknown");
-  assert.match(content,/(Numeric weights not disclosed|No reconciled current numeric Irish feeder allocation)/,
-   format.id+" does not infer weights from the mandate");
+  assert.doesNotMatch(content,/Fund-Level Proxy Asset Allocations|FUND DATA BASIS|43\.5%|Mandate Disclosed; Numeric Mix Unavailable/i,
+   format.id+" omits the removed fund-level allocation appendix");
+  if(format.id!=="performance")assert.match(content,/Proxy \/ Client-Input Allocation/,
+   format.id+" keeps proxy exposure visible in the aggregate allocation table");
   await task.destroy();
  }
 });
@@ -237,7 +265,12 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  const compressed=text.toLowerCase().replace(/[^a-z0-9]/g,"");
  const missing=allFunds.filter(f=>!compressed.includes(f.name.toLowerCase().replace(/[^a-z0-9]/g,"")));
  assert.deepEqual(missing.map(f=>f.name),[],`${pdf.numPages} pages, missing holdings`);
- assert.match(text,/Workbook Whole-Fund Regional Mix|Workbook whole-fund regional figures/i);
+ assert.match(text,/Where Your Money Is Invested by Asset Type/);
+  assert.match(text,/Where Your Money Is Invested by Region/);
+  assert.doesNotMatch(text,/Workbook Whole-Fund Regional Mix|Fund-Level Proxy Asset Allocations|These regional figures use the workbook's whole-fund denominator/i);
+  const sectionSequence=["SECTION 01","SECTION 01A","SECTION 02","SECTION 03","SECTION 04","SECTION 05","SECTION 06","SECTION 07"];
+  let position=-1;
+  for(const section of sectionSequence){const next=text.indexOf(section,position+1);assert.ok(next>position,section+" appears in order");position=next;}
  assert.doesNotMatch(text,/Published Fund Data & Method Notes|Portfolio analysis & liquidity notes:|Sector breakdown detail:/i);
  await task.destroy();
 });
