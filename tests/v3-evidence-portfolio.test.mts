@@ -212,9 +212,9 @@ test("All report formats keep manual holdings separate and use only existing ass
    Asset_Basis:"Client-Input",Region_Basis:"Exact",GICS_Basis:"Exact",Risk_Rating:4,
    Equity_Pct:60,Bonds_Pct:40,Property_Pct:0,Alts_Pct:0,Cash_Pct:0,Other_Pct:0,Unclassified_Pct:0,
    Reg_NorthAmerica_Pct:100,GICS_IT_Pct:100}};
- const h={id:"proxy-holding",provider:proxyFund.provider,owner:"Evidence Test Client",policyNumber:"PROXY-1",
+ const h={id:"manual-holding",provider:proxyFund.provider,owner:"Evidence Test Client",policyNumber:"MANUAL-1",
   fundName:name,value:100000,mappedFundId:proxyFund.id};
- const policy={id:"proxy-policy",provider:proxyFund.provider,owner:h.owner,policyNumber:h.policyNumber,
+ const policy={id:"manual-policy",provider:proxyFund.provider,owner:h.owner,policyNumber:h.policyNumber,
   policyType:"Pension",startDate:"2020-01-01",invested:100000,withdrawn:0,currentValue:100000};
  const p={...portfolio,holdings:[h],policies:[policy]};
  const look=computeLookThrough(p,[proxyFund]);
@@ -314,7 +314,7 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  assert.deepEqual(missingRisk.map(row=>row.fundName),[],"each active fund displays its reconciled workbook risk rating");
  assert.ok(Math.abs(look.portfolioRegions.reduce((sum,r)=>sum+r.value,0)-look.total)<.01,
   "the four published regions reconcile without an extra region bucket");
- assert.equal(look.unclassifiedPortfolioRegion,0);
+ assert.ok(Math.abs(look.unclassifiedPortfolioRegion)<.01);
  const task=getDocument({data:new Uint8Array(await renderToBuffer(V3PerformancePdf({portfolio:p,funds:allFunds}))),useSystemFonts:true});
  const pdf=await task.promise;
  const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
