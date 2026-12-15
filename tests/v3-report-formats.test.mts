@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {renderToBuffer} from "@react-pdf/renderer";
 import {V3_REPORT_FORMATS,reportFormat,reportFilename} from "../src/lib/v3-report-formats";
 import {v3PortfolioSchema,type V3Portfolio} from "../src/lib/v3-portfolio";
-import V3PerformancePdf from "../src/lib/pdf/v3-performance-report";
+import V3PerformancePdf,{riskCell} from "../src/lib/pdf/v3-performance-report";
 import {htmlSeedEntries} from "../src/lib/v3-html-fund-seed";
 
 const providers=["Aviva","Zurich","New Ireland","Standard Life"];
@@ -22,6 +22,12 @@ const portfolio:V3Portfolio={
    startDate:"2022-01-01",invested:20000,withdrawn:1000,currentValue:23000
  }))
 };
+test("Unverified legacy values are not printed as a made-up risk category",()=>{
+ assert.equal(riskCell("3"),"3");
+ assert.equal(riskCell("4*"),"4");
+ assert.equal(riskCell("Unverified"),"—");
+ assert.equal(riskCell(undefined),"—");
+});
 test("Exactly five Omega report formats have unique IDs, names, filenames and valid saved modes",()=>{
  assert.equal(V3_REPORT_FORMATS.length,5);
  assert.equal(new Set(V3_REPORT_FORMATS.map(f=>f.id)).size,5);
