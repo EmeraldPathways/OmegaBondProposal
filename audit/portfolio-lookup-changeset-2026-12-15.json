@@ -1,10 +1,23 @@
 {
   "created_on": "2026-12-15",
   "source_file": "Fund_Lookup_Table Updated(2).xlsx",
-  "basis": "User-reviewed portfolio lookup workbook. All 107 current active-fund identities matched exactly after name normalization; nine non-active worksheet rows excluded. Percentages are stored as percentage points. Only portfolio-specific fields are updated; provider profile allocations, original verified Risk_Rating, adviser-entered factsheets/holdings, customer records and saved reports are preserved. Negative unclassified rounding residues remain in the audit field, are not treated as exposure, and positive asset classes are normalized for arithmetic. The same-row New Ireland regional detail identifies 2.60% Irish equity omitted from the Europe field; that disclosed amount is mapped to Europe. Text regional/sector/analysis fields are stored as detail only and are not fed to GICS calculations.",
+  "basis": "User-reviewed portfolio lookup workbook. All 107 active funds are matched to source rows: 104 normalized-name matches and 3 explicit Goodbody alias matches; nine non-active worksheet rows excluded. Percentages are stored as percentage points. Only portfolio-specific fields are updated; provider profile allocations, original verified Risk_Rating, adviser-entered factsheets/holdings, customer records and saved reports are preserved. Negative unclassified rounding residues remain in the audit field, are not treated as exposure, and positive asset classes are normalized for arithmetic. The same-row New Ireland regional detail identifies 2.60% Irish equity omitted from the Europe field; that disclosed amount is mapped to Europe. Text regional/sector/analysis fields are stored as detail only and are not fed to GICS calculations.",
   "active_funds_matched": 107,
   "excluded_non_active_rows": 9,
-  "identity_aliases": [],
+  "identity_aliases": [
+    {
+      "active_name": "New Ireland Goodbody Dividend Income 3",
+      "sheet_name": "New Ireland - Goodbody Dividend Income Cautious Fund – GDI 3"
+    },
+    {
+      "active_name": "New Ireland Goodbody Global Leaders",
+      "sheet_name": "New Ireland - Goodbody Global Leaders Fund"
+    },
+    {
+      "active_name": "New Ireland Goodbody Small Companies",
+      "sheet_name": "New Ireland - Goodbody Global Smaller Companies"
+    }
+  ],
   "excluded_rows": [
     {
       "source_row": 17,
@@ -56,7 +69,7 @@
     "activeRegisterCount": 107,
     "workbookIndividualRows": 116,
     "matchedCount": 107,
-    "exactNormalizedIdentityMatches": 107,
+    "exactNormalizedIdentityMatches": 104,
     "extrasExcluded": 9,
     "allAssetTotalsApproximately100": true,
     "allRiskRatingsValid": true,
@@ -128,7 +141,8 @@
       "fiveYear": 93,
       "tenYear": 78
     },
-    "issues": []
+    "issues": [],
+    "identityAliasMatches": 3
   },
   "updates": [
     {

@@ -47,7 +47,8 @@ const portfolio:V3Portfolio={
 
 test("Final 15 December lookup reconciles all 107 active funds and four-region mix",()=>{
  assert.equal(workbookChanges.updates.length,107);
- assert.equal(workbookChanges.validation.exactNormalizedIdentityMatches,107);
+ assert.equal(workbookChanges.validation.exactNormalizedIdentityMatches,104);
+ assert.equal(workbookChanges.validation.identityAliasMatches,3);
  assert.equal(workbookChanges.validation.extrasExcluded,9);
  assert.equal(workbookChanges.validation.positiveUnclassifiedCount,2);
  assert.equal(workbookChanges.validation.negativeRawUnclassifiedCount,6);
