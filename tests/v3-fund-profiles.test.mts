@@ -154,7 +154,7 @@ test("No invented look-through when fund profile is absent",()=>{
  assert.equal(x.equity,0);
  assert.equal(x.companies.length,0);
 });
-test("An exact unique provider-aware alias resolves to its active workbook fund",()=>{
+test("Provider statement suffixes resolve Zurich Prisma 3 to its active workbook record",()=>{
  const stale={...emptyFundProfile(),Provider:"Zurich",Fund_Name:"Prisma 3"};
  const workbook={...emptyFundProfile(),Provider:"Zurich",Fund_Name:"Zurich Prisma 3",
   Portfolio_Source_File:"Final Fund Lookup.xlsx",Portfolio_Asset_Status:"Reconciled" as const,
@@ -163,13 +163,38 @@ test("An exact unique provider-aware alias resolves to its active workbook fund"
   Portfolio_Unclassified_Pct:0,Portfolio_Risk_Rating:3,Portfolio_Risk_Status:"Reconciled" as const};
  const staleEntry:FundEntry={id:"legacy-prisma",provider:"Zurich",name:"Prisma 3",profile:stale,version:1,custom:true};
  const activeEntry:FundEntry={id:"active-prisma",provider:"Zurich",name:"Zurich Prisma 3",profile:workbook,version:1,custom:false};
- const holding={...record,holdings:[{...record.holdings[0],provider:"Zurich",fundName:"Prisma 3",mappedFundId:staleEntry.id}]};
- const x=computeLookThrough(holding,[staleEntry,activeEntry]);
- assert.equal(x.rows[0].profile?.Fund_Name,"Zurich Prisma 3");
- assert.equal(x.rows[0].riskDisplay,"3");
- assert.equal(x.equity,23500);
- assert.equal(x.bonds,76500);
- assert.equal(x.weightedPortfolioRisk,3);
+ for(const suffix of ["TASA","TASG"]){
+  const holding={...record,holdings:[{...record.holdings[0],provider:"Zurich",
+   fundName:`Prisma 3 (${suffix} )`,mappedFundId:staleEntry.id}]};
+  const x=computeLookThrough(holding,[staleEntry,activeEntry]);
+  assert.equal(x.rows[0].profile?.Fund_Name,"Zurich Prisma 3");
+  assert.equal(x.rows[0].riskDisplay,"3");
+  assert.equal(x.equity,23500);
+  assert.equal(x.bonds,76500);
+  assert.equal(x.weightedPortfolioRisk,3);
+ }
+});
+
+test("Official provider ratings fill exact legacy holding names without altering their assets",()=>{
+ const cases=[
+  {provider:"Zurich",name:"Performance Pension & Invest.",rating:5},
+  {provider:"New Ireland",name:"iFunds 4 Alpha",rating:4},
+  {provider:"Standard Life",name:"Cash",rating:1}
+ ];
+ for(const item of cases){
+  const profile={...emptyFundProfile(),Provider:item.provider,Fund_Name:item.name,
+   Risk_Rating:item.rating,Risk_Rating_Status:"Unverified" as const};
+  const entry:FundEntry={id:`legacy-${item.provider}-${item.name}`,provider:item.provider,name:item.name,
+   profile,version:1,custom:true};
+  const holding={...record,holdings:[{...record.holdings[0],provider:item.provider,
+   fundName:item.name,mappedFundId:entry.id}]};
+  const look=computeLookThrough(holding,[entry]);
+  assert.equal(look.rows[0].riskDisplay,String(item.rating),item.name);
+  assert.equal(look.rows[0].riskSource,"provider source",item.name);
+  assert.equal(look.weightedPortfolioRisk,item.rating,item.name);
+  assert.equal(look.rated,0,"legacy unverified values do not enter the provider-verified profile score");
+  assert.equal(look.rows[0].profile?.Fund_Name,item.name,"risk lookup must not replace the imported asset profile");
+ }
 });
 test("Proxy and client-input asset mixes never enter sourced exposure totals",()=>{
  const proxy={...fund,Asset_Basis:"Proxy" as const,GICS_Basis:"Exact" as const,
