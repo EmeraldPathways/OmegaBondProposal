@@ -87,7 +87,7 @@ test("Final 15 December lookup reconciles all 107 active funds and four-region m
  assert.equal(x.unclassifiedPortfolioRegion,0);
  assert.ok(Math.abs(x.portfolioRegions.reduce((sum,r)=>sum+r.value,0)-x.total)<.01);
  assert.equal(x.weightedPortfolioRisk,4);
- const overItem=workbookChanges.updates.find((item:any)=>item.fund_name==="Aviva Cash Fund Series C")!;
+ const overItem=workbookChanges.updates.find((item:any)=>item.fund_name==="Aviva Cash Fund")!;
  assert.ok(overItem.source_values.source_region_total_pct>100);
  const overRow=baseline.rows.find((r:any)=>r.fund_id===overItem.fund_id);
  const overFund:FundEntry={id:overItem.fund_id,name:overItem.fund_name,provider:overItem.provider,
