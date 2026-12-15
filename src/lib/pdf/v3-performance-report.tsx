@@ -273,7 +273,7 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
    const equityBasis=proxy?(h.profile?.Asset_Basis==="Proxy"?"Proxy":"Client input"):
        h.profile&&h.equityPct?decimal(h.equityPct):"—";
       return {cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,riskCell(h.riskDisplay),equityBasis,euros(h.value)]};})}/>
-  {a.proxyAsset>.01&&<Text style={s.note}>{euros(a.proxyAsset)} of proxy and client-input asset allocations are retained in a separate total and excluded from sourced equity percentages.</Text>}
+  
   {Math.abs(a.total-b.portfolioValue)>.02&&<View style={s.callout}>
     <Text style={s.note}>Reconciliation requires review: fund holdings total differs from policy balances by {euros(a.total-b.portfolioValue)}.</Text>
   </View>}
@@ -332,9 +332,9 @@ function TopCompaniesPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEnt
   <Table headers={["RANK","HOLDING","FUNDS HOLDING SECURITY","CONFIRMED EURO EXPOSURE"]}
    widths={["8%","30%","42%","20%"]}
    rows={x.companies.length?x.companies.map((r,i)=>({cells:[
-      i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value)+"*":"Weight not supplied"
+      i+1,r.name,fundListShort(r.funds),r.value>0?euros(r.value):"Weight not supplied"
    ]})):[{cells:["—","No constituents supplied","Add Top-10 companies to fund profiles","—"]}]}/>
-  <Text style={s.note}>Top-10 holdings may include securities, fund units or commodities. Euro exposure is reported only when a published fund-level weight is available. Unweighted names are alphabetical after weighted names and are not an exposure ranking.</Text>
+  
   <Footer/>
  </Page>;
 }
