@@ -150,8 +150,32 @@ const index=new Map(FUND_RISK_DATA.map(item=>[
   normalize(item.provider)+"|"+normalize(item.name),item
 ]));
 if(index.size!==FUND_RISK_DATA.length)throw Error("Duplicate source fund risk records");
+// A few portfolio imports contain statement labels that sit outside the active 107-fund
+// register. These are exact provider risk references for report rows; they never replace
+// their asset profiles or create a new asset classification.
+const HOLDING_RISK_DATA:readonly FundRiskEntry[]=[
+  {provider:"Zurich",name:"Performance Pension & Invest.",rating:5,
+    source:"Zurich Performance Fund page (risk rating 5): https://www.zurich.ie/funds/fund-products/multi-assets/managed-funds/performance/",
+    asOf:"15 December 2026 (provider page checked)"},
+  {provider:"New Ireland",name:"iFunds 4 Alpha",rating:4,
+    source:"New Ireland official fund risk categories: https://www.newireland.ie/investments/our-funds/",
+    asOf:"15 December 2026 (provider page checked)"},
+  {provider:"Standard Life",name:"Cash",rating:1,
+    source:"Standard Life Synergy performance table, Cash volatility rating: https://www.standardlife.ie/docs/performance-of-funds-available-on-synergy-products.pdf",
+    asOf:"Performance to 30 September 2026"}
+];
+const holdingRiskIndex=new Map(HOLDING_RISK_DATA.map(item=>[
+  normalize(item.provider)+"|"+normalize(item.name),item
+]));
+const RISK_NAME_ALIASES=new Map<string,string>([
+  ["zurich|prisma 3","zurich|zurich prisma 3"],
+  ["zurich|prisma 3 tasa","zurich|zurich prisma 3"],
+  ["zurich|prisma 3 tasg","zurich|zurich prisma 3"],
+  ["zurich|performance pension invest","zurich|zurich performance"]
+]);
 export function getFundRiskRating(fund:{provider:string;name:string}):FundRiskEntry|undefined{
-  return index.get(normalize(fund.provider)+"|"+normalize(fund.name));
+  const key=normalize(fund.provider)+"|"+normalize(fund.name);
+  return index.get(key)??holdingRiskIndex.get(key)??index.get(RISK_NAME_ALIASES.get(key)??"");
 }
 export function riskRatingLabel(fund:{provider:string;name:string}):string{
   const entry=getFundRiskRating(fund);
