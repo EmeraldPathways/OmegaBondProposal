@@ -59,8 +59,10 @@ test("Final 15 December lookup reconciles all 107 active funds and four-region m
    p.Portfolio_Alternatives_Pct+p.Portfolio_Cash_Pct+p.Portfolio_Published_Other_Pct+
    p.Portfolio_Unclassified_Pct;
   assert.ok(Math.abs(known*p.Portfolio_Asset_Normalization_Factor-100)<.01,item.fund_name+" asset total");
-  assert.ok(Math.abs(p.Portfolio_Region_Europe_Pct+p.Portfolio_Region_US_Pct+
-   p.Portfolio_Region_Asia_Pct+p.Portfolio_Region_Other_Pct-100)<.01,item.fund_name+" region total");
+  const sourceRegionTotal=p.Portfolio_Region_Europe_Pct+p.Portfolio_Region_US_Pct+
+   p.Portfolio_Region_Asia_Pct+p.Portfolio_Region_Other_Pct;
+  assert.ok(sourceRegionTotal>=99.99&&sourceRegionTotal<=100.21,item.fund_name+" source region total");
+  assert.equal(p.Portfolio_Region_Unclassified_Pct,0,item.fund_name+" regional unknown");
   assert.equal(p.Portfolio_Asset_Status,"Reconciled");
   assert.equal(p.Portfolio_Risk_Status,"Reconciled");
   assert.ok(Number.isInteger(p.Portfolio_Risk_Rating)&&p.Portfolio_Risk_Rating>=1&&p.Portfolio_Risk_Rating<=7);
@@ -84,6 +86,19 @@ test("Final 15 December lookup reconciles all 107 active funds and four-region m
  assert.equal(x.unclassifiedPortfolioRegion,0);
  assert.ok(Math.abs(x.portfolioRegions.reduce((sum,r)=>sum+r.value,0)-x.total)<.01);
  assert.equal(x.weightedPortfolioRisk,4);
+ const overItem=workbookChanges.updates.find((item:any)=>item.fund_name==="Aviva Cash Fund Series C")!;
+ assert.ok(overItem.source_values.source_region_total_pct>100);
+ const overRow=baseline.rows.find((r:any)=>r.fund_id===overItem.fund_id);
+ const overFund:FundEntry={id:overItem.fund_id,name:overItem.fund_name,provider:overItem.provider,
+  profile:{...profileFor(overItem.fund_id,overRow.payload),...overItem.proposed_portfolio_fields},
+  version:overRow.version,custom:false};
+ const overPortfolio={...portfolio,holdings:[{...portfolio.holdings[0],id:"region-over",
+  provider:overFund.provider,fundName:overFund.name,policyNumber:"REGION-OVER",value:100000,mappedFundId:overFund.id}],
+  policies:[{...portfolio.policies[0],id:"region-over-policy",provider:overFund.provider,
+   policyNumber:"REGION-OVER",invested:99000,currentValue:100000}]};
+ const overLook=computeLookThrough(overPortfolio,[overFund]);
+ assert.equal(overLook.unclassifiedPortfolioRegion,0);
+ assert.ok(Math.abs(overLook.portfolioRegions.reduce((sum,r)=>sum+r.value,0)-100000)<.01);
 });
 
 test("Evidence-backed multi-provider portfolio reconciles unknown, Other, regions and risk",()=>{
@@ -268,9 +283,10 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  assert.match(text,/Where Your Money Is Invested by Asset Type/);
   assert.match(text,/Where Your Money Is Invested by Region/);
   assert.doesNotMatch(text,/Workbook Whole-Fund Regional Mix|Fund-Level Proxy Asset Allocations|These regional figures use the workbook's whole-fund denominator/i);
-  const sectionSequence=["SECTION 01","SECTION 01A","SECTION 02","SECTION 03","SECTION 04","SECTION 05","SECTION 06","SECTION 07"];
+  const normalizedText=text.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const sectionSequence=["SECTION01","SECTION01A","SECTION02","SECTION03","SECTION04","SECTION05","SECTION06","SECTION07"];
   let position=-1;
-  for(const section of sectionSequence){const next=text.indexOf(section,position+1);assert.ok(next>position,section+" appears in order");position=next;}
+  for(const section of sectionSequence){const next=normalizedText.indexOf(section,position+1);assert.ok(next>position,section+" appears in order");position=next;}
  assert.doesNotMatch(text,/Published Fund Data & Method Notes|Portfolio analysis & liquidity notes:|Sector breakdown detail:/i);
  await task.destroy();
 });

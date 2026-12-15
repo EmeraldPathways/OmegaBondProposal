@@ -88,7 +88,7 @@ export function portfolioRiskEvidence(profile:FundProfile){
  const workbookRating=sourceRisk!==null&&Number.isFinite(sourceRisk)&&sourceRisk>=1&&sourceRisk<=7?sourceRisk:null;
  const reconciledWorkbookRating=profile.Portfolio_Risk_Status==="Reconciled"?workbookRating:null;
  const selectedRating=reconciledWorkbookRating??verifiedRating??thirdPartyRating??workbookRating;
- const selectedSource=reconciledWorkbookRating!==null?"reconciled workbook (not provider verified)":verifiedRating!==null?"verified profile":thirdPartyRating!==null?"third-party (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
+ const selectedSource=reconciledWorkbookRating!==null?"reconciled workbook (not provider verified)":verifiedRating!==null?"verified profile":thirdPartyRating!==null?"Third-party source (not provider verified)":workbookRating!==null?"workbook-reported (not independently reverified)":stored!==null?"unverified":"not available";
  const display=reconciledWorkbookRating!==null?String(reconciledWorkbookRating):verifiedRating!==null?String(verifiedRating):thirdPartyRating!==null?String(thirdPartyRating)+"*":workbookRating!==null?String(workbookRating)+"*":profile.Risk_Rating_Status==="Qualitative"?(profile.Risk_Qualitative_Label||"Qualitative"):stored!==null?"Unverified":"—";
  return {verifiedRating,thirdPartyRating,workbookRating,reconciledWorkbookRating,selectedRating,selectedSource,display};
  }
