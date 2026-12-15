@@ -59,7 +59,7 @@ test("All five formats appear in the client dropdown, PDF renderer and saved-rep
  assert.match(archive,/sector_policy/);
 });
 
-test("The Omega PDF matches the visual language of the four-page reference and places Section 07 above Section 06",()=>{
+test("The Omega PDF matches the visual language of the four-page reference and numbers report sections sequentially",()=>{
  const pdf=readFileSync(new URL("../src/lib/pdf/v3-performance-report.tsx",import.meta.url),"utf8");
  assert.match(pdf,/backgroundColor:C\.wine/,"maroon branded banner and headers");
  assert.match(pdf,/barColumn=\{1\}/,"in-cell horizontal percentage charts");
@@ -76,8 +76,8 @@ test("The Omega PDF matches the visual language of the four-page reference and p
  const policyStart=pdf.indexOf('title="Cumulative Policy Performance (Net of Withdrawals)"');
  assert.ok(groupStart>0&&policyStart>0&&groupStart<policyStart,
    "Section 07 must appear before Section 06 in full dossier render order");
- assert.match(pdf,/n=\{compact\?"01":"07"\}/);
- assert.match(pdf,/n=\{compact\?"02":"06"\}/);
+ assert.match(pdf,/n=\{compact\?"01":"06"\}/);
+ assert.match(pdf,/n=\{compact\?"02":"07"\}/);
  assert.doesNotMatch(pdf,/Performance Methodology & Risk Warning|Net investment equals|cumulative percentage return divides|Past performance is not a reliable guide/,"requested methodology and risk-warning note is absent");
  assert.doesNotMatch(pdf,/Top-10 holdings may include|Unweighted names are alphabetical|not an exposure ranking|proxy and client-input asset allocations are retained/,"requested holdings and proxy notes are absent");
 });
