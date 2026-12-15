@@ -49,7 +49,7 @@ const euros=(n:number)=>new Intl.NumberFormat("en-IE",{style:"currency",currency
 const pct=(part:number,total:number)=>total>0?(part/total*100).toFixed(2)+"%":"0.00%";
 const decimal=(n:number)=>n.toFixed(2)+"%";
 const signed=(n:number)=>(n>=0?"+":"−")+euros(Math.abs(n));
-const riskCell=(value:string|undefined)=>value==="Unverified"?"Unv.":value?.replace(/\*$/,"")??"—";
+export const riskCell=(value:string|undefined)=>value==="Unverified"?"—":value?.replace(/\*$/,"")??"—";
 const ret=(n:number|null)=>n===null?"Capital Recovered":(n>=0?"+":"")+n.toFixed(2)+"%";
 // The reference dossier is a concise summary: identify the leading contributing
 // funds, and disclose the remaining count instead of making a Top-10 row span pages.
