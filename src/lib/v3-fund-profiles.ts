@@ -215,6 +215,24 @@ function constituentKey(name:string){
  return name.normalize("NFKD").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim()
   .replace(/\s+(?:INC|CORPORATION|CORP)\.?$/," ").trim();
 }
+function normalizedFundIdentity(provider:string,name:string){
+ const normalize=(value:string)=>value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+ const providerName=normalize(provider),fundName=normalize(name);
+ return fundName.startsWith(providerName+" ")?fundName.slice(providerName.length+1):fundName;
+}
+function resolveHoldingProfile(holding:V3Portfolio["holdings"][number],funds:FundEntry[],profiles:Map<string,FundProfile>){
+ const mapped=holding.mappedFundId?profiles.get(holding.mappedFundId):undefined;
+ if(mapped?.Portfolio_Asset_Status==="Reconciled")return mapped;
+ const identity=normalizedFundIdentity(holding.provider,holding.fundName);
+ const providerName=holding.provider.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+ const candidates=funds.filter(f=>{
+  if(f.custom||!f.profile||f.profile.Portfolio_Asset_Status!=="Reconciled")return false;
+  const candidateProvider=f.provider.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  return candidateProvider===providerName&&normalizedFundIdentity(f.provider,f.name)===identity&&
+   normalizedFundIdentity(f.provider,f.profile.Fund_Name)===identity;
+ });
+ return candidates.length===1?candidates[0].profile!:mapped;
+}
 export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
  const profiles=new Map(funds.filter(f=>f.profile).map(f=>[f.id,f.profile!] as const));
  const regions=regionFields.map(([name,field])=>({name,field,value:0,contributors:new Map<string,number>()}));
@@ -243,7 +261,7 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
  const rows=portfolio.holdings.map(h=>{
   total+=h.value;owners.set(h.owner,(owners.get(h.owner)??0)+h.value);
   providers.add(h.provider);policies.add(h.provider+"|"+h.policyNumber);
-  const p=h.mappedFundId?profiles.get(h.mappedFundId):undefined;
+  const p=resolveHoldingProfile(h,funds,profiles);
   if(!p){unsplit+=h.value;unclassified+=h.value;unclassifiedPortfolioRegion+=h.value;return {...h,profile:null as FundProfile|null,risk:null as number|null,riskDisplay:"—",riskSource:"Not available",equityPct:0,equityValue:0};}
   uniqueFunds.add(p.Fund_Name);
   const source=(p as unknown as Record<string,unknown>);
@@ -363,3 +381,4 @@ export function computeLookThrough(portfolio:V3Portfolio,funds:FundEntry[]){
   warnings:funds.filter(f=>f.profile&&profileWarnings(f.profile).length).map(f=>f.name+": "+profileWarnings(f.profile!).join(" "))
  };
 }
+

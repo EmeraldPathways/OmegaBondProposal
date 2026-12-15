@@ -154,6 +154,23 @@ test("No invented look-through when fund profile is absent",()=>{
  assert.equal(x.equity,0);
  assert.equal(x.companies.length,0);
 });
+test("An exact unique provider-aware alias resolves to its active workbook fund",()=>{
+ const stale={...emptyFundProfile(),Provider:"Zurich",Fund_Name:"Prisma 3"};
+ const workbook={...emptyFundProfile(),Provider:"Zurich",Fund_Name:"Zurich Prisma 3",
+  Portfolio_Source_File:"Final Fund Lookup.xlsx",Portfolio_Asset_Status:"Reconciled" as const,
+  Portfolio_Equity_Pct:23.5,Portfolio_Bonds_Pct:76.5,Portfolio_Property_Pct:0,
+  Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,
+  Portfolio_Unclassified_Pct:0,Portfolio_Risk_Rating:3,Portfolio_Risk_Status:"Reconciled" as const};
+ const staleEntry:FundEntry={id:"legacy-prisma",provider:"Zurich",name:"Prisma 3",profile:stale,version:1,custom:true};
+ const activeEntry:FundEntry={id:"active-prisma",provider:"Zurich",name:"Zurich Prisma 3",profile:workbook,version:1,custom:false};
+ const holding={...record,holdings:[{...record.holdings[0],provider:"Zurich",fundName:"Prisma 3",mappedFundId:staleEntry.id}]};
+ const x=computeLookThrough(holding,[staleEntry,activeEntry]);
+ assert.equal(x.rows[0].profile?.Fund_Name,"Zurich Prisma 3");
+ assert.equal(x.rows[0].riskDisplay,"3");
+ assert.equal(x.equity,23500);
+ assert.equal(x.bonds,76500);
+ assert.equal(x.weightedPortfolioRisk,3);
+});
 test("Proxy and client-input asset mixes never enter sourced exposure totals",()=>{
  const proxy={...fund,Asset_Basis:"Proxy" as const,GICS_Basis:"Exact" as const,
   Equity_Pct:60,Bonds_Pct:40,Unclassified_Pct:0};
@@ -395,3 +412,4 @@ test("Whole-fund workbook regions and annualised returns retain separate denomin
  assert.equal(x.publishedReturns.find(r=>r.period==="5-year annualised")?.coveragePct,60);
  assert.equal(x.portfolioReturnBasisStatus,"Mixed return bases");
 });
+

@@ -205,11 +205,11 @@ test("All five PDF formats omit appendix-only portfolio-risk details",async()=>{
  }
 });
 
-test("All report formats keep proxy asset allocations separate from sourced exposures",async()=>{
- const name="Illustrative Mandate Proxy";
+test("All report formats keep manual holdings separate and use only existing asset categories",async()=>{
+ const name="Illustrative Manual Holding";
  const proxyFund:FundEntry={id:"proxy-fund",name,provider:"Illustrative Provider",version:1,custom:false,
   profile:{...emptyFundProfile(),Provider:"Illustrative Provider",Fund_Name:name,Factsheet_Date:"30/11/2026",
-   Asset_Basis:"Proxy",Region_Basis:"Exact",GICS_Basis:"Exact",Risk_Rating:4,
+   Asset_Basis:"Client-Input",Region_Basis:"Exact",GICS_Basis:"Exact",Risk_Rating:4,
    Equity_Pct:60,Bonds_Pct:40,Property_Pct:0,Alts_Pct:0,Cash_Pct:0,Other_Pct:0,Unclassified_Pct:0,
    Reg_NorthAmerica_Pct:100,GICS_IT_Pct:100}};
  const h={id:"proxy-holding",provider:proxyFund.provider,owner:"Evidence Test Client",policyNumber:"PROXY-1",
@@ -224,13 +224,15 @@ test("All report formats keep proxy asset allocations separate from sourced expo
   const buffer=await renderToBuffer(V3PerformancePdf({portfolio:{...p,reportMode:format.id},funds:[proxyFund]}));
   const task=getDocument({data:new Uint8Array(buffer),useSystemFonts:true});
   const pdf=await task.promise;
-  assert.ok(pdf.numPages>=format.pages,format.id+" keeps its standard sections with proxy disclosure");
+  assert.ok(pdf.numPages>=format.pages,format.id+" keeps its standard sections with a separate manual holding");
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
-  if(format.id!=="performance"){
-   assert.match(content,/Proxy/i,format.id+" labels the unverified proxy basis");
-   assert.match(content,/Proxy \/ Client-Input Allocation/,format.id+" separates proxy allocation from sourced totals");
-  }
+  assert.match(content,/Unclassified/i,format.id+" uses the existing unclassified asset category");
+  if(["dossier","sector_policy","performance"].includes(format.id))
+   assert.match(content,/Manual holding/i,format.id+" identifies the manual position separately");
+  if(["dossier","combined","region_top10"].includes(format.id))
+   assert.match(content,/MANUAL HOLDINGS \(SEPARATE FROM FUND HOLDINGS\)/,format.id+" keeps manual value outside the fund mix");
+  assert.doesNotMatch(content,/Proxy|Client.?Input|Client input/i,format.id+" removes proxy/client-input labels");
   await task.destroy();
  }
 });
@@ -255,8 +257,40 @@ test("All report formats omit the fund-level proxy allocation schedule",async()=
   const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
   assert.doesNotMatch(content,/Fund-Level Proxy Asset Allocations|FUND DATA BASIS|43\.5%|Mandate Disclosed; Numeric Mix Unavailable/i,
    format.id+" omits the removed fund-level allocation appendix");
-  if(format.id!=="performance")assert.match(content,/Proxy \/ Client-Input Allocation/,
-   format.id+" keeps proxy exposure visible in the aggregate allocation table");
+  assert.doesNotMatch(content,/Proxy|Client.?Input|Client input/i,
+   format.id+" removes proxy/client-input labels");
+  await task.destroy();
+ }
+});
+
+test("Workbook figures and risk ratings override legacy manual-input metadata, including 0% equity",async()=>{
+ const name="New Ireland Reconciled Bond Fund";
+ const profile={...emptyFundProfile(),Provider:"New Ireland",Fund_Name:name,Asset_Basis:"Client-Input" as const,
+  Portfolio_Source_File:"Final Fund Lookup.xlsx",Portfolio_Asset_Status:"Reconciled" as const,
+  Portfolio_Equity_Pct:0,Portfolio_Bonds_Pct:100,Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,
+  Portfolio_Cash_Pct:0,Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:0,
+  Portfolio_Risk_Rating:3,Portfolio_Risk_Status:"Reconciled" as const};
+ const fund:FundEntry={id:"final-bond",provider:"New Ireland",name,profile,version:1,custom:false};
+ const h={id:"final-bond-holding",provider:fund.provider,owner:"Evidence Test Client",policyNumber:"BOND-1",
+  fundName:name,value:100000,mappedFundId:fund.id};
+ const policy={id:"final-bond-policy",provider:fund.provider,owner:h.owner,policyNumber:h.policyNumber,
+  policyType:"Pension",startDate:"2020-01-01",invested:95000,withdrawn:0,currentValue:100000};
+ const p={...portfolio,holdings:[h],policies:[policy]};
+ const look=computeLookThrough(p,[fund]);
+ assert.equal(look.equity,0);assert.equal(look.bonds,100000);assert.equal(look.rows[0].riskDisplay,"3");
+ for(const format of V3_REPORT_FORMATS){
+  const buffer=await renderToBuffer(V3PerformancePdf({portfolio:{...p,reportMode:format.id},funds:[fund]}));
+  const task=getDocument({data:new Uint8Array(buffer),useSystemFonts:true});
+  const pdf=await task.promise;
+  const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
+  const content=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
+  assert.match(content,/3/,format.id+" shows the reconciled risk rating");
+  assert.doesNotMatch(content,/Proxy|Client.?Input|Client input/i,format.id+" uses workbook data without legacy labels");
+  if(["dossier","sector_policy","performance"].includes(format.id)){
+   assert.match(content,/0\.00%/,format.id+" displays reconciled zero equity");
+   if(format.id==="dossier"||format.id==="sector_policy")
+    assert.match(content,/EQUITY VALUE \(€\)/,format.id+" uses the corrected holdings header");
+  }
   await task.destroy();
  }
 });
@@ -274,6 +308,13 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
   invested:950,withdrawn:0,currentValue:1000}));
  const p={...portfolio,holdings,policies,reportMode:"dossier" as const};
  assert.equal(portfolioAnalysis(p).difference,0);
+ const look=computeLookThrough(p,allFunds);
+ assert.equal(look.rows.length,107);
+ const missingRisk=look.rows.filter(row=>!/^\d(?:\.\d)?$/.test(row.riskDisplay??""));
+ assert.deepEqual(missingRisk.map(row=>row.fundName),[],"each active fund displays its reconciled workbook risk rating");
+ assert.ok(Math.abs(look.portfolioRegions.reduce((sum,r)=>sum+r.value,0)-look.total)<.01,
+  "the four published regions reconcile without an extra region bucket");
+ assert.equal(look.unclassifiedPortfolioRegion,0);
  const task=getDocument({data:new Uint8Array(await renderToBuffer(V3PerformancePdf({portfolio:p,funds:allFunds}))),useSystemFonts:true});
  const pdf=await task.promise;
  const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
@@ -283,6 +324,8 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  assert.deepEqual(missing.map(f=>f.name),[],`${pdf.numPages} pages, missing holdings`);
  assert.match(text,/Where Your Money Is Invested by Asset Type/);
   assert.match(text,/Where Your Money Is Invested by Region/);
+  assert.match(text,/Region Totals/);
+  assert.doesNotMatch(text,/Proxy|Client.?Input|Client input/i);
   assert.doesNotMatch(text,/Workbook Whole-Fund Regional Mix|Fund-Level Proxy Asset Allocations|These regional figures use the workbook's whole-fund denominator/i);
   const normalizedText=text.toUpperCase().replace(/[^A-Z0-9]/g,"");
   const sectionSequence=["SECTION01","SECTION01A","SECTION02","SECTION03","SECTION04","SECTION05","SECTION06","SECTION07"];
@@ -291,3 +334,4 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  assert.doesNotMatch(text,/Published Fund Data & Method Notes|Portfolio analysis & liquidity notes:|Sector breakdown detail:/i);
  await task.destroy();
 });
+

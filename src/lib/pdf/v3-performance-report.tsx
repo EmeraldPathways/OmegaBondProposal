@@ -74,7 +74,7 @@ function Section({n,title}:{n:string;title:string}){return <>
 type OmegaTableRow={cells:(string|number)[];bold?:boolean;barPct?:number;barColor?:string};
 function Table({headers,widths,rows,barColumn,positiveColumns=[],dense=false}:{headers:string[];widths:string[];rows:OmegaTableRow[];barColumn?:number;positiveColumns?:number[];dense?:boolean}){
  return <View>
-  <View style={s.head} wrap={false}>{headers.map((h,i)=><Text key={i} style={[s.tableHeadText,{width:widths[i],textAlign:i===headers.length-1?"right":"left"}]}>{h}</Text>)}</View>
+  <View style={s.head} wrap={false}>{headers.map((h,i)=><Text key={i} style={[s.tableHeadText,dense?{fontSize:5.9,lineHeight:1.08}: {},{width:widths[i],textAlign:i===headers.length-1?"right":"left",paddingRight:i===headers.length-1?1:3}]}>{h}</Text>)}</View>
   {rows.map((r,j)=><View key={j} wrap={false} style={[s.row,j%2?s.lightRow:{},r.bold?s.subtotal:{},dense?{minHeight:11,paddingVertical:.7}:{}]}>
    {r.cells.map((c,i)=>i===barColumn&&r.barPct!==undefined
      ?<View key={i} style={{width:widths[i],paddingHorizontal:6,justifyContent:"center"}}>
@@ -95,6 +95,9 @@ function Bars({name,value,portion}:{name:string;value:string;portion:number}){re
 
 function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
+ const unclassifiedTotal=x.unclassified+x.proxyAsset;
+ const manualHoldingValue=x.rows.filter(h=>h.profile?.Asset_Basis==="Client-Input"&&h.profile.Portfolio_Asset_Status!=="Reconciled")
+  .reduce((sum,h)=>sum+h.value,0);
  const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
  const assetRows=[
   {cells:["Equity","Final fund lookup",euros(x.equity),pct(x.equity,x.total)]},
@@ -103,14 +106,13 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
   {cells:["Alternatives","Final fund lookup",euros(x.alts),pct(x.alts,x.total)]},
   {cells:["Cash / Money Market","Final fund lookup",euros(x.cash),pct(x.cash,x.total)]},
   {cells:["Published Other","Final fund lookup",euros(x.other),pct(x.other,x.total)]},
-  {cells:["Unclassified","Not disclosed / residual",euros(x.unclassified),pct(x.unclassified,x.total)]},
-  ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","Proxy or client input",euros(x.proxyAsset),pct(x.proxyAsset,x.total)]}]:[]),
+  {cells:["Unclassified","Allocation unavailable",euros(unclassifiedTotal),pct(unclassifiedTotal,x.total)]},
   {cells:["Total Portfolio","All holdings",euros(x.total),"100.00%"],bold:true}
  ];
  const regionTotal=x.portfolioRegions.reduce((sum,r)=>sum+r.value,0);
  const regionRows=[
-  ...x.portfolioRegions.map(r=>({cells:[r.name,"Whole fund",euros(r.value),pct(r.value,x.total)]})),
-  {cells:["Region Totals","Sum of four published regions",euros(regionTotal),pct(regionTotal,x.total)],bold:true}
+  ...x.portfolioRegions.map(r=>({cells:[r.name,"Covered fund mix",euros(r.value),regionTotal>0?pct(r.value,regionTotal):"—"]})),
+  {cells:["Region Totals","Four published regions",euros(regionTotal),regionTotal>0?"100.00%":"—"],bold:true}
  ];
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag} title="Where Your Money Is Invested"
@@ -125,22 +127,24 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
    <View style={s.metaRow}><Text style={s.metaLabel}>ASSET / REGION PROFILE</Text>
     <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" classified / "+pct(x.unsplit,x.total)+" un-split"}</Text>
     <Text style={s.metaLabel}>SHARES / UNCLASSIFIED</Text>
-    <Text style={s.metaValue}>{pct(x.equity,x.total)+" sourced / "+pct(x.proxyAsset,x.total)+" proxy / "+pct(x.unclassified,x.total)+" unclassified"}</Text></View>
+    <Text style={s.metaValue}>{pct(x.equity,x.total)+" sourced / "+pct(unclassifiedTotal,x.total)+" unclassified"}</Text></View>
   </View>
   <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
+  {manualHoldingValue>.01&&<Text style={s.note}>MANUAL HOLDINGS (SEPARATE FROM FUND HOLDINGS): {euros(manualHoldingValue)}</Text>}
   <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
-   {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in sourced company shares, "+euros(x.nonEquity)+" ("+pct(x.nonEquity,x.total)+") in identified non-equity assets (bonds, property, alternatives and cash), "+euros(x.other)+" ("+pct(x.other,x.total)+") in Published Other (not classified further), and "+euros(x.unclassified)+" ("+pct(x.unclassified,x.total)+") unclassified.")}</Text></View>
+   {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in sourced company shares, "+euros(x.nonEquity)+" ("+pct(x.nonEquity,x.total)+") in identified non-equity assets (bonds, property, alternatives and cash), "+euros(x.other)+" ("+pct(x.other,x.total)+") in Published Other (not classified further), and "+euros(unclassifiedTotal)+" ("+pct(unclassifiedTotal,x.total)+") unclassified.")}</Text></View>
    <Section n="01" title="Where Your Money Is Invested by Asset Type"/>
    <Table headers={["ASSET TYPE","DATA BASIS","ESTIMATED VALUE (€)","% OF PORTFOLIO"]}
      widths={["34%","28%","20%","18%"]} rows={assetRows}/>
    <Section n="01A" title="Where Your Money Is Invested by Region"/>
-   <Table headers={["REGION","DENOMINATOR","ESTIMATED VALUE (€)","% OF PORTFOLIO"]}
+   <Table headers={["REGION","DENOMINATOR","ESTIMATED VALUE (€)","% OF COVERED MIX"]}
      widths={["34%","24%","22%","20%"]} rows={regionRows}/>
   <Footer/>
  </Page>;
 }
 function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
+ const unclassifiedTotal=x.unclassified+x.proxyAsset;
  return <Page size="A4" wrap style={s.page}>
   <Head tag={tag}/>
   <Section n="02" title="Look-Through Equity Sector Exposure (GICS Breakdown)"/>
@@ -154,8 +158,7 @@ function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
       {cells:["Identified Non-Equity Assets","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
         barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
       ...(x.other>.01?[{cells:["Published Other (not classified further)","",euros(x.other),pct(x.other,x.total),"—"],barPct:x.total?x.other/x.total*100:0,barColor:"#8A748A"}]:[]),
-      ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","",euros(x.proxyAsset),pct(x.proxyAsset,x.total),"—"],barPct:x.total?x.proxyAsset/x.total*100:0,barColor:"#B38B3C"}]:[]),
-      ...(x.unclassified>.01?[{cells:["Unclassified Assets","",euros(x.unclassified),pct(x.unclassified,x.total),"—"],barPct:x.total?x.unclassified/x.total*100:0,barColor:"#888888"}]:[]),
+      ...(unclassifiedTotal>.01?[{cells:["Unclassified Assets","",euros(unclassifiedTotal),pct(unclassifiedTotal,x.total),"—"],barPct:x.total?unclassifiedTotal/x.total*100:0,barColor:"#888888"}]:[]),
       {cells:["Total Portfolio Allocation","",euros(x.total),"100.00%","100.00%"],
         barPct:100,barColor:C.wine,bold:true}
     ]}/>
@@ -174,11 +177,15 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
  const rows:{cells:(string|number)[];bold?:boolean}[]=[];
  for(const [provider,items] of [...providerGroups].sort((a,b)=>a[0].localeCompare(b[0]))){
   for(const h of items){
-   const proxy=h.profile?.Asset_Basis==="Proxy"||h.profile?.Asset_Basis==="Client-Input";
-   const equityBasis=proxy?(h.profile?.Asset_Basis==="Proxy"?"Proxy":"Client input"):
-    h.profile&&h.equityPct?decimal(h.equityPct):"—";
-   rows.push({cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,riskCell(h.riskDisplay),
-    equityBasis,proxy||!h.equityPct?"—":euros(h.equityValue),euros(h.value)]});
+   const workbookEquity=h.profile?.Portfolio_Asset_Status==="Reconciled"&&h.profile.Portfolio_Equity_Pct!=null;
+   const exactProfileEquity=h.profile?.Asset_Basis==="Exact"&&h.profile.Equity_Pct!=null;
+   const hasEquityData=workbookEquity||exactProfileEquity;
+   const equityPct=workbookEquity?Number(h.profile!.Portfolio_Equity_Pct):Number(h.profile?.Equity_Pct??0);
+   const manualHolding=h.profile?.Asset_Basis==="Client-Input"&&h.profile?.Portfolio_Asset_Status!=="Reconciled";
+   const fundName=h.profile?.Fund_Name||h.fundName;
+   const displayName=manualHolding?fundName+" (Manual holding)":fundName;
+   rows.push({cells:[h.provider,h.policyNumber,displayName,h.owner,riskCell(h.riskDisplay),
+    hasEquityData?decimal(equityPct):"Unclassified",hasEquityData?euros(h.equityValue):"—",euros(h.value)]});
   }
   const amount=items.reduce((n,h)=>n+h.value,0),eq=items.reduce((n,h)=>n+h.equityValue,0);
   rows.push({cells:[provider+" subtotal",String(items.length)+" line(s)","","","",""+pct(eq,amount),euros(eq),euros(amount)],bold:true});
@@ -211,8 +218,8 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
      </View>
   </View>
   <Section n={tag.includes("SECTOR & POLICY")?"03":"05"} title="Consolidated Holdings by Provider & Policy"/>
-  <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ % / BASIS","SOURCED EQUITY (€)","TOTAL (€)"]}
-    widths={["12%","12%","25%","14%","6%","8%","11%","12%"]} rows={rows} dense/>
+  <Table headers={["PROVIDER","POLICY","FUND MANDATE","OWNER(S)","RISK","EQ % / BASIS","EQUITY VALUE (€)","TOTAL (€)"]}
+    widths={["12%","12%","23%","12%","6%","10%","14%","11%"]} rows={rows} dense/>
   <Footer/>
  </Page>;
 }
@@ -269,10 +276,13 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
   </View>
   <Table headers={["PROVIDER","POLICY","FUND NAME","OWNER","RISK","EQUITY % / BASIS","VALUE"]}
     widths={["14%","14%","29%","13%","7%","10%","13%"]}
-    dense rows={a.rows.map(h=>{const proxy=h.profile?.Asset_Basis==="Proxy"||h.profile?.Asset_Basis==="Client-Input";
-   const equityBasis=proxy?(h.profile?.Asset_Basis==="Proxy"?"Proxy":"Client input"):
-       h.profile&&h.equityPct?decimal(h.equityPct):"—";
-      return {cells:[h.provider,h.policyNumber,h.profile?.Fund_Name||h.fundName,h.owner,riskCell(h.riskDisplay),equityBasis,euros(h.value)]};})}/>
+    dense rows={a.rows.map(h=>{const workbookEquity=h.profile?.Portfolio_Asset_Status==="Reconciled"&&h.profile.Portfolio_Equity_Pct!=null;
+      const exactProfileEquity=h.profile?.Asset_Basis==="Exact"&&h.profile.Equity_Pct!=null;
+      const hasEquityData=workbookEquity||exactProfileEquity;
+      const equityPct=workbookEquity?Number(h.profile!.Portfolio_Equity_Pct):Number(h.profile?.Equity_Pct??0);
+      const manualHolding=h.profile?.Asset_Basis==="Client-Input"&&h.profile?.Portfolio_Asset_Status!=="Reconciled";
+      const fundName=h.profile?.Fund_Name||h.fundName;
+      return {cells:[h.provider,h.policyNumber,manualHolding?fundName+" (Manual holding)":fundName,h.owner,riskCell(h.riskDisplay),hasEquityData?decimal(equityPct):"Unclassified",euros(h.value)]};})}/>
   
   {Math.abs(a.total-b.portfolioValue)>.02&&<View style={s.callout}>
     <Text style={s.note}>Reconciliation requires review: fund holdings total differs from policy balances by {euros(a.total-b.portfolioValue)}.</Text>
@@ -284,6 +294,7 @@ function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:Fund
 /** Sector-and-policy report page 1: the fund look-through GICS table, not a generic dossier extract. */
 function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
  const x=computeLookThrough(portfolio,funds);
+ const unclassifiedTotal=x.unclassified+x.proxyAsset;
  return <Page size="A4" wrap style={s.page}>
   <Head tag="OMEGA · SECTOR & POLICY REPORT" title="Equity Sector Allocation"
    subtitle="GICS look-through across the client's mapped fund holdings"/>
@@ -306,8 +317,7 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
       {cells:["Identified Non-Equity Assets","",euros(x.nonEquity),pct(x.nonEquity,x.total),"—"],
         barPct:x.total?x.nonEquity/x.total*100:0,barColor:"#647080"},
       ...(x.other>.01?[{cells:["Published Other (not classified further)","",euros(x.other),pct(x.other,x.total),"—"],barPct:x.total?x.other/x.total*100:0,barColor:"#8A748A"}]:[]),
-      ...(x.proxyAsset>.01?[{cells:["Proxy / Client-Input Allocation","",euros(x.proxyAsset),pct(x.proxyAsset,x.total),"—"],barPct:x.total?x.proxyAsset/x.total*100:0,barColor:"#B38B3C"}]:[]),
-      ...(x.unclassified>.01?[{cells:["Unclassified Assets","",euros(x.unclassified),pct(x.unclassified,x.total),"—"],barPct:x.total?x.unclassified/x.total*100:0,barColor:"#888888"}]:[]),
+      ...(unclassifiedTotal>.01?[{cells:["Unclassified Assets","",euros(unclassifiedTotal),pct(unclassifiedTotal,x.total),"—"],barPct:x.total?unclassifiedTotal/x.total*100:0,barColor:"#888888"}]:[]),
       {cells:["Total Portfolio","",euros(x.total),"100.00%","100.00%"],
         barPct:100,bold:true,barColor:C.wine}
     ]}/>
@@ -361,3 +371,4 @@ export default function V3PerformancePdf({portfolio,funds=[]}:V3ReportProps){
  </>}
  </Document>;
 }
+

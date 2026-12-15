@@ -75,7 +75,7 @@ test("The Omega PDF matches the visual language of the four-page reference and n
  const groupStart=pdf.indexOf('title="Performance by Product Group & Provider"');
  const policyStart=pdf.indexOf('title="Cumulative Policy Performance (Net of Withdrawals)"');
  assert.ok(groupStart>0&&policyStart>0&&groupStart<policyStart,
-   "Section 07 must appear before Section 06 in full dossier render order");
+   "Section 06 follows product performance and Section 07 follows policy performance");
  assert.match(pdf,/n=\{compact\?"01":"06"\}/);
  assert.match(pdf,/n=\{compact\?"02":"07"\}/);
  assert.doesNotMatch(pdf,/Performance Methodology & Risk Warning|Net investment equals|cumulative percentage return divides|Past performance is not a reliable guide/,"requested methodology and risk-warning note is absent");
@@ -95,3 +95,4 @@ test("The 29 source fund profiles and real Top-10 constituent lists still fit al
    assert.ok(pages.length>=format.pages,format.id+" with complete fund profiles");
  }
 });
+
