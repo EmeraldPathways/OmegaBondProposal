@@ -132,7 +132,12 @@ test("All five PDF formats render without the removed fund-data appendix",async(
   const pdf=await task.promise;
   assert.ok(pdf.numPages>=format.pages,format.id+" keeps its standard sections; variable workbook detail may add pages");
   const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(p=>p.getTextContent())));
-  const content=pages.map(p=>p.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
+  const pageTexts=pages.map(p=>p.items.map(item=>(item as {str?:string}).str??"").join(" "));
+  for(const [index,pageText] of pageTexts.entries()){
+   assert.match(pageText,/PREPARED\s+FOR/,format.id+" page "+(index+1)+" has the client header");
+   assert.match(pageText,/Evidence Test Client/,format.id+" page "+(index+1)+" shows the client name");
+  }
+  const content=pageTexts.join(" ");
   if(format.id!=="performance"){
    assert.match(content,/240,000/,format.id+" portfolio valuation");
    assert.match(content,/Unclassified/i,format.id+" retains any unclassified aggregate exposure");
