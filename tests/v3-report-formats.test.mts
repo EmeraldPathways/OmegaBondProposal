@@ -80,10 +80,10 @@ test("The Omega PDF matches the visual language of the four-page reference and n
  assert.match(pdf,/barColor:C\.green/,"product/provider gain bars use the reference green");
  const groupStart=pdf.indexOf('title="Performance by Product Group & Provider"');
  const policyStart=pdf.indexOf('title="Cumulative Policy Performance (Net of Withdrawals)"');
- assert.ok(groupStart>0&&policyStart>0&&groupStart<policyStart,
-   "Section 06 follows product performance and Section 07 follows policy performance");
- assert.match(pdf,/n=\{compact\?"01":"06"\}/);
- assert.match(pdf,/n=\{compact\?"02":"07"\}/);
+ assert.ok(groupStart>0&&policyStart>0&&policyStart<groupStart,
+   "Section 06 shows policy performance before Section 07 product and provider performance");
+ assert.match(pdf,/n=\{compact\?"01":"06"\} title="Cumulative Policy Performance/);
+ assert.match(pdf,/n=\{compact\?"02":"07"\} title="Performance by Product Group/);
  assert.doesNotMatch(pdf,/Performance Methodology & Risk Warning|Net investment equals|cumulative percentage return divides|Past performance is not a reliable guide/,"requested methodology and risk-warning note is absent");
  assert.doesNotMatch(pdf,/Top-10 holdings may include|Unweighted names are alphabetical|not an exposure ranking|proxy and client-input asset allocations are retained/,"requested holdings and proxy notes are absent");
 });
