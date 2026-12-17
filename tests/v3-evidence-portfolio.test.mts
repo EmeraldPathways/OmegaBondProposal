@@ -230,8 +230,7 @@ test("All report formats keep manual holdings separate and use only existing ass
   assert.match(content,/Unclassified/i,format.id+" uses the existing unclassified asset category");
   if(["dossier","sector_policy","performance"].includes(format.id))
    assert.match(content,/Manual holding/i,format.id+" identifies the manual position separately");
-  if(["dossier","combined","region_top10"].includes(format.id))
-   assert.match(content,/MANUAL HOLDINGS \(SEPARATE FROM FUND HOLDINGS\)/,format.id+" keeps manual value outside the fund mix");
+  assert.doesNotMatch(content,/MANUAL HOLDINGS|SHARES \/ UNCLASSIFIED/i,format.id+" removes redundant header labels");
   assert.doesNotMatch(content,/Proxy|Client.?Input|Client input/i,format.id+" removes proxy/client-input labels");
   await task.destroy();
  }
@@ -295,6 +294,44 @@ test("Workbook figures and risk ratings override legacy manual-input metadata, i
  }
 });
 
+test("Dossier combines regions first, hides zero asset rows and weights risk by holding value",async()=>{
+ const sample:FundEntry[]=[
+  {id:"bonds",provider:"Example",name:"Example Bond",version:1,custom:false,
+   profile:{...emptyFundProfile(),Provider:"Example",Fund_Name:"Example Bond",
+    Portfolio_Asset_Status:"Reconciled",Portfolio_Bonds_Pct:100,Portfolio_Equity_Pct:0,
+    Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,
+    Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:0,
+    Portfolio_Risk_Rating:2,Portfolio_Risk_Status:"Reconciled"}},
+  {id:"equity",provider:"Example",name:"Example Equity",version:1,custom:false,
+   profile:{...emptyFundProfile(),Provider:"Example",Fund_Name:"Example Equity",
+    Portfolio_Asset_Status:"Reconciled",Portfolio_Bonds_Pct:0,Portfolio_Equity_Pct:100,
+    Portfolio_Property_Pct:0,Portfolio_Alternatives_Pct:0,Portfolio_Cash_Pct:0,
+    Portfolio_Published_Other_Pct:0,Portfolio_Unclassified_Pct:0,
+    Portfolio_Risk_Rating:6,Portfolio_Risk_Status:"Reconciled"}}
+ ];
+ const holdings=sample.map((f,i)=>({...portfolio.holdings[0],id:"weighted-"+i,
+  provider:f.provider,fundName:f.name,mappedFundId:f.id,policyNumber:"WEIGHT-"+i,value:i?25000:75000}));
+ const p={...portfolio,holdings,reportMode:"dossier" as const};
+ assert.equal(computeLookThrough(p,sample).weightedPortfolioRisk,3);
+ const task=getDocument({data:new Uint8Array(await renderToBuffer(V3PerformancePdf({portfolio:p,funds:sample}))),useSystemFonts:true});
+ const pdf=await task.promise;
+ const pages=await Promise.all(Array.from({length:pdf.numPages},(_,i)=>pdf.getPage(i+1).then(page=>page.getTextContent())));
+ const text=pages.map(page=>page.items.map(item=>(item as {str?:string}).str??"").join(" ")).join(" ");
+ const start=text.indexOf("Where Your Money Is Invested by Region and Asset Type");
+ const region=text.indexOf("By Region",start), asset=text.indexOf("By Asset Type",region);
+ const end=text.indexOf("Look-Through Equity Sector Exposure",asset);
+ assert.ok(start>=0&&region>start&&asset>region&&end>asset,"region table precedes asset table");
+ const assetText=text.slice(asset,end);
+ assert.match(assetText,/Bonds \/ Fixed Income/);assert.match(assetText,/Equity/);
+ assert.doesNotMatch(assetText,/Property|Alternatives|Cash \/ Money Market|Published Other|Unclassified/);
+ assert.doesNotMatch(text,/SHARES \/ UNCLASSIFIED|MANUAL HOLDINGS \(SEPARATE FROM FUND HOLDINGS\)/i);
+ assert.match(text,/Weighted portfolio risk:\s*3\.0\s*\/\s*7/);
+ const policy=text.indexOf("Cumulative Policy Performance (Net of Withdrawals)");
+ const product=text.indexOf("Performance by Product Group & Provider");
+ assert.ok(policy>0&&product>policy,"policy section precedes product and provider section");
+ await task.destroy();
+});
+
 test("Full Dossier retains every active fund in a 107-holding portfolio",async()=>{
  const allFunds:FundEntry[]=baseline.rows.map((row:any)=>{const profile=profileFor(row.fund_id,row.payload);
   return {id:row.fund_id,name:row.name,provider:row.provider,
@@ -322,13 +359,13 @@ test("Full Dossier retains every active fund in a 107-holding portfolio",async()
  const compressed=text.toLowerCase().replace(/[^a-z0-9]/g,"");
  const missing=allFunds.filter(f=>!compressed.includes(f.name.toLowerCase().replace(/[^a-z0-9]/g,"")));
  assert.deepEqual(missing.map(f=>f.name),[],`${pdf.numPages} pages, missing holdings`);
- assert.match(text,/Where Your Money Is Invested by Asset Type/);
-  assert.match(text,/Where Your Money Is Invested by Region/);
+ assert.match(text,/Where Your Money Is Invested by Region and Asset Type/);
+  assert.ok(text.indexOf("By Region")<text.indexOf("By Asset Type"),"regions appear first");
   assert.match(text,/Region Totals/);
   assert.doesNotMatch(text,/Proxy|Client.?Input|Client input/i);
   assert.doesNotMatch(text,/Workbook Whole-Fund Regional Mix|Fund-Level Proxy Asset Allocations|These regional figures use the workbook's whole-fund denominator/i);
   const normalizedText=text.toUpperCase().replace(/[^A-Z0-9]/g,"");
-  const sectionSequence=["SECTION01","SECTION01A","SECTION02","SECTION03","SECTION04","SECTION05","SECTION06","SECTION07"];
+  const sectionSequence=["SECTION01","SECTION02","SECTION03","SECTION04","SECTION05","SECTION06","SECTION07"];
   let position=-1;
   for(const section of sectionSequence){const next=normalizedText.indexOf(section,position+1);assert.ok(next>position,section+" appears in order");position=next;}
  assert.doesNotMatch(text,/Published Fund Data & Method Notes|Portfolio analysis & liquidity notes:|Sector breakdown detail:/i);
