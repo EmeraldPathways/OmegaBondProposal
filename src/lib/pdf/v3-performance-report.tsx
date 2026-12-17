@@ -8,8 +8,8 @@ import {reportFormat} from "@/lib/v3-report-formats";
 export type V3ReportProps={portfolio:V3Portfolio;funds:FundEntry[]};
 const C={wine:"#671E27",gold:"#988B54",ink:"#31342F",muted:"#72766F",pale:"#F7F6F2",border:"#E4E3DE",white:"#FFFFFF",green:"#34744c"};
 const s=StyleSheet.create({
- page:{backgroundColor:C.white,paddingTop:33,paddingBottom:52,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:9,color:C.ink},
- banner:{backgroundColor:C.wine,borderRadius:7,height:43,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ page:{backgroundColor:C.white,paddingTop:83,paddingBottom:52,paddingHorizontal:36,fontFamily:"Helvetica",fontSize:9,color:C.ink},
+ banner:{position:"absolute",top:33,left:36,right:36,backgroundColor:C.wine,borderRadius:7,height:43,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
  bannerText:{fontSize:7,fontFamily:"Helvetica-Bold",color:"#FFFFFF",letterSpacing:.6},
  eyebrow:{color:C.gold,fontSize:8,letterSpacing:1.4,fontFamily:"Helvetica-Bold",marginTop:5},
  title:{fontFamily:"Times-Roman",fontSize:23,color:C.wine,marginTop:5,marginBottom:4},
@@ -66,7 +66,7 @@ function Head({tag,clientName,title,subtitle}:{tag:string;clientName:string;titl
  return <><View fixed style={s.banner}><Logo/>
   <View style={{flex:1,marginLeft:12,alignItems:"flex-end"}}>
    <Text style={{fontFamily:"Helvetica-Bold",fontSize:7,color:C.white,letterSpacing:.5}}>PREPARED FOR</Text>
-   <Text style={{fontFamily:"Helvetica",fontSize:clientName.length>75?7:9,color:C.white,textAlign:"right",marginTop:2}}>{clientName||"Client"}</Text>
+   <Text style={{fontFamily:"Helvetica",fontSize:clientName.length>75?7:9,color:C.white,textAlign:"right",marginTop:2}}>{clientName||"Not specified"}</Text>
   </View>
  </View>
  <Text style={s.eyebrow}>{tag}</Text>
