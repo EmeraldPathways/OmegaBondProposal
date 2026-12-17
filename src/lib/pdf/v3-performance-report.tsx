@@ -96,18 +96,16 @@ function Bars({name,value,portion}:{name:string;value:string;portion:number}){re
 function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}:{portfolio:V3Portfolio;funds:FundEntry[];tag?:string}){
  const x=computeLookThrough(portfolio,funds);
  const unclassifiedTotal=x.unclassified+x.proxyAsset;
- const manualHoldingValue=x.rows.filter(h=>h.profile?.Asset_Basis==="Client-Input"&&h.profile.Portfolio_Asset_Status!=="Reconciled")
-  .reduce((sum,h)=>sum+h.value,0);
  const owner=x.ownership.map(r=>r.owner+" "+euros(r.value)+" ("+r.pct.toFixed(1)+"%)").join("  ·  ");
- const assetRows=[
-  {cells:["Equity","Final fund lookup",euros(x.equity),pct(x.equity,x.total)]},
-  {cells:["Bonds / Fixed Income","Final fund lookup",euros(x.bonds),pct(x.bonds,x.total)]},
-  {cells:["Property","Final fund lookup",euros(x.property),pct(x.property,x.total)]},
-  {cells:["Alternatives","Final fund lookup",euros(x.alts),pct(x.alts,x.total)]},
-  {cells:["Cash / Money Market","Final fund lookup",euros(x.cash),pct(x.cash,x.total)]},
-  {cells:["Published Other","Final fund lookup",euros(x.other),pct(x.other,x.total)]},
-  {cells:["Unclassified","Allocation unavailable",euros(unclassifiedTotal),pct(unclassifiedTotal,x.total)]},
-  {cells:["Total Portfolio","All holdings",euros(x.total),"100.00%"],bold:true}
+ const assetRows:OmegaTableRow[]=[
+  ...([
+   ["Equity",x.equity],["Bonds / Fixed Income",x.bonds],["Property",x.property],
+   ["Alternatives",x.alts],["Cash / Money Market",x.cash],["Published Other",x.other],
+   ["Unclassified",unclassifiedTotal]
+  ] as [string,number][]).filter(([,value])=>value>0&&(Math.round(value)>0||(x.total>0&&Number((value/x.total*100).toFixed(2))>0))).map(([name,value])=>({
+   cells:[name,name==="Unclassified"?"Allocation unavailable":"Final fund lookup",euros(value),pct(value,x.total)]
+  })),
+  {cells:["Total Portfolio","All holdings",euros(x.total),x.total>0?"100.00%":"—"],bold:true}
  ];
  const regionTotal=x.portfolioRegions.reduce((sum,r)=>sum+r.value,0);
  const regionRows=[
@@ -125,20 +123,18 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
     <Text style={s.metaLabel}>WEIGHTED PORTFOLIO RISK (1–7)</Text>
      <Text style={s.metaValue}>{x.weightedPortfolioRisk===null?"Not available":x.weightedPortfolioRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedPortfolioRisk)+"); "+pct(x.portfolioRiskCovered,x.total)+" rated"}</Text></View>
    <View style={s.metaRow}><Text style={s.metaLabel}>ASSET / REGION PROFILE</Text>
-    <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" classified / "+pct(x.unsplit,x.total)+" un-split"}</Text>
-    <Text style={s.metaLabel}>SHARES / UNCLASSIFIED</Text>
-    <Text style={s.metaValue}>{pct(x.equity,x.total)+" sourced / "+pct(unclassifiedTotal,x.total)+" unclassified"}</Text></View>
+    <Text style={[s.metaValue,{width:"76%"}]}>{pct(x.confirmed,x.total)+" classified / "+pct(x.unsplit,x.total)+" un-split"}</Text></View>
   </View>
   <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
-  {manualHoldingValue>.01&&<Text style={s.note}>MANUAL HOLDINGS (SEPARATE FROM FUND HOLDINGS): {euros(manualHoldingValue)}</Text>}
   <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
    {(" "+euros(x.equity)+" ("+pct(x.equity,x.total)+") in sourced company shares, "+euros(x.nonEquity)+" ("+pct(x.nonEquity,x.total)+") in identified non-equity assets (bonds, property, alternatives and cash), "+euros(x.other)+" ("+pct(x.other,x.total)+") in Published Other (not classified further), and "+euros(unclassifiedTotal)+" ("+pct(unclassifiedTotal,x.total)+") unclassified.")}</Text></View>
-   <Section n="01" title="Where Your Money Is Invested by Asset Type"/>
-   <Table headers={["ASSET TYPE","DATA BASIS","ESTIMATED VALUE (€)","% OF PORTFOLIO"]}
-     widths={["34%","28%","20%","18%"]} rows={assetRows}/>
-   <Section n="01A" title="Where Your Money Is Invested by Region"/>
+   <Section n="01" title="Where Your Money Is Invested by Region and Asset Type"/>
+   <Text style={[s.cell,s.cellBold,{color:C.wine,fontSize:9,marginTop:4,marginBottom:3}]}>By Region</Text>
    <Table headers={["REGION","DENOMINATOR","ESTIMATED VALUE (€)","% OF COVERED MIX"]}
      widths={["34%","24%","22%","20%"]} rows={regionRows}/>
+   <Text style={[s.cell,s.cellBold,{color:C.wine,fontSize:9,marginTop:8,marginBottom:3}]}>By Asset Type</Text>
+   <Table headers={["ASSET TYPE","DATA BASIS","ESTIMATED VALUE (€)","% OF PORTFOLIO"]}
+     widths={["34%","28%","20%","18%"]} rows={assetRows}/>
   <Footer/>
  </Page>;
 }
@@ -233,7 +229,20 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
     title={compact?"Portfolio Performance Review":undefined}
     subtitle={compact?"Product/provider results and policy performance, net of withdrawals":undefined}/>
 
-  <Section n={compact?"01":"06"} title="Performance by Product Group & Provider"/>
+  <Section n={compact?"01":"06"} title="Cumulative Policy Performance (Net of Withdrawals)"/>
+  <View style={s.strip}>
+    <Metric label="TOTAL INVESTED" value={euros(x.invested)}/>
+    <Metric label="TOTAL WITHDRAWN" value={euros(x.withdrawn)}/>
+    <Metric label="NET INVESTMENT" value={euros(x.net)}/>
+    <Metric label="CURRENT BALANCE" value={euros(x.balance)}/>
+    <Metric label="NET GAIN / RETURN" value={signed(x.gain)+" ("+ret(x.returnPct)+")"} positive={x.gain>=0}/>
+  </View>
+  <Table headers={["PROVIDER","POLICY","POLICY TYPE","OWNER","START DATE","INVESTED","WITHDRAWN","NET INV.","BALANCE","GAIN","RETURN"]}
+    widths={["10%","8%","12%","10%","10%","9%","9%","8%","9%","8%","7%"]} positiveColumns={[9,10]}
+    rows={[...x.rows.map(r=>({cells:[r.provider,r.policyNumber,r.policyType,r.owner,r.startDate??"—",
+      euros(r.invested),euros(r.withdrawn),euros(r.net),euros(r.currentValue),signed(r.gain),ret(r.returnPct)]})),
+      {cells:["TOTAL",String(x.rows.length)+" policies","","","",euros(x.invested),euros(x.withdrawn),euros(x.net),euros(x.balance),signed(x.gain),ret(x.returnPct)],bold:true}]}/>
+  <Section n={compact?"02":"07"} title="Performance by Product Group & Provider"/>
   <Table headers={["PRODUCT GROUP","SHARE OF NET GAIN","NET INVESTED","BALANCE","NET GAIN (€)","RETURN (%)"]}
     widths={["32%","20%","14%","13%","12%","9%"]} barColumn={1} positiveColumns={[4,5]}
     rows={x.byProduct.length?x.byProduct.map(g=>({
@@ -247,19 +256,6 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
       cells:[g.name+" ("+g.count+")","",euros(g.net),euros(g.balance),signed(g.gain),ret(g.returnPct)],
       barPct:barShare(g.gain,providerPositive),barColor:C.green
     })):[{cells:["No provider-level performance","", "—","—","—","—"],barPct:0}]}/>
-  <Section n={compact?"02":"07"} title="Cumulative Policy Performance (Net of Withdrawals)"/>
-  <View style={s.strip}>
-    <Metric label="TOTAL INVESTED" value={euros(x.invested)}/>
-    <Metric label="TOTAL WITHDRAWN" value={euros(x.withdrawn)}/>
-    <Metric label="NET INVESTMENT" value={euros(x.net)}/>
-    <Metric label="CURRENT BALANCE" value={euros(x.balance)}/>
-    <Metric label="NET GAIN / RETURN" value={signed(x.gain)+" ("+ret(x.returnPct)+")"} positive={x.gain>=0}/>
-  </View>
-  <Table headers={["PROVIDER","POLICY","POLICY TYPE","OWNER","START DATE","INVESTED","WITHDRAWN","NET INV.","BALANCE","GAIN","RETURN"]}
-    widths={["10%","8%","12%","10%","10%","9%","9%","8%","9%","8%","7%"]} positiveColumns={[9,10]}
-    rows={[...x.rows.map(r=>({cells:[r.provider,r.policyNumber,r.policyType,r.owner,r.startDate??"—",
-      euros(r.invested),euros(r.withdrawn),euros(r.net),euros(r.currentValue),signed(r.gain),ret(r.returnPct)]})),
-      {cells:["TOTAL",String(x.rows.length)+" policies","","","",euros(x.invested),euros(x.withdrawn),euros(x.net),euros(x.balance),signed(x.gain),ret(x.returnPct)],bold:true}]}/>
   <Footer/>
  </Page>;
 }
