@@ -62,8 +62,13 @@ function Footer(){return <View style={s.footer} fixed>
  <Text style={s.footerText}>OFM Financial Ltd trading as Omega Financial Management is regulated by the Central Bank of Ireland.</Text>
  <Text style={s.footerText} render={({pageNumber,totalPages})=>String(pageNumber)+" / "+String(totalPages)}/>
 </View>;}
-function Head({tag,title,subtitle}:{tag:string;title?:string;subtitle?:string}){
- return <><View style={s.banner}><Logo/></View>
+function Head({tag,clientName,title,subtitle}:{tag:string;clientName:string;title?:string;subtitle?:string}){
+ return <><View fixed style={s.banner}><Logo/>
+  <View style={{flex:1,marginLeft:12,alignItems:"flex-end"}}>
+   <Text style={{fontFamily:"Helvetica-Bold",fontSize:7,color:C.white,letterSpacing:.5}}>PREPARED FOR</Text>
+   <Text style={{fontFamily:"Helvetica",fontSize:clientName.length>75?7:9,color:C.white,textAlign:"right",marginTop:2}}>{clientName||"Client"}</Text>
+  </View>
+ </View>
  <Text style={s.eyebrow}>{tag}</Text>
  {title&&<Text style={s.title}>{title}</Text>}
  {subtitle&&<Text style={s.subtitle}>{subtitle}</Text>}</>;
@@ -113,17 +118,16 @@ function PageOne({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
   {cells:["Region Totals","Four published regions",euros(regionTotal),regionTotal>0?"100.00%":"—"],bold:true}
  ];
  return <Page size="A4" wrap style={s.page}>
-  <Head tag={tag} title="Where Your Money Is Invested"
+  <Head clientName={portfolio.clientName} tag={tag} title="Where Your Money Is Invested"
     subtitle="Household look-through breakdown by region, sector, disclosed holdings, risk profile and performance"/>
   <View style={s.meta}>
    <View style={s.metaRow}><Text style={s.metaLabel}>TOTAL PORTFOLIO VALUE</Text><Text style={s.metaValue}>{euros(x.total)}</Text>
-    <Text style={s.metaLabel}>PREPARED FOR</Text><Text style={s.metaValue}>{portfolio.clientName}</Text></View>
+    <Text style={s.metaLabel}>WEIGHTED PORTFOLIO RISK (1–7)</Text>
+    <Text style={s.metaValue}>{x.weightedPortfolioRisk===null?"Not available":x.weightedPortfolioRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedPortfolioRisk)+"); "+pct(x.portfolioRiskCovered,x.total)+" rated"}</Text></View>
    <View style={s.metaRow}><Text style={s.metaLabel}>PROVIDERS & PLANS</Text>
     <Text style={s.metaValue}>{x.providers+" Providers · "+x.policies+" Policies · "+x.funds+" Funds"}</Text>
-    <Text style={s.metaLabel}>WEIGHTED PORTFOLIO RISK (1–7)</Text>
-     <Text style={s.metaValue}>{x.weightedPortfolioRisk===null?"Not available":x.weightedPortfolioRisk.toFixed(1)+" / 7 ("+riskLabel(x.weightedPortfolioRisk)+"); "+pct(x.portfolioRiskCovered,x.total)+" rated"}</Text></View>
-   <View style={s.metaRow}><Text style={s.metaLabel}>ASSET / REGION PROFILE</Text>
-    <Text style={[s.metaValue,{width:"76%"}]}>{pct(x.confirmed,x.total)+" classified / "+pct(x.unsplit,x.total)+" un-split"}</Text></View>
+    <Text style={s.metaLabel}>ASSET / REGION PROFILE</Text>
+    <Text style={s.metaValue}>{pct(x.confirmed,x.total)+" classified / "+pct(x.unsplit,x.total)+" un-split"}</Text></View>
   </View>
   <Text style={s.note}>OWNERSHIP SPLIT: {owner||"Not supplied"}</Text>
   <View style={s.callout}><Text style={s.note}>Your {euros(x.total)} portfolio consists of
@@ -142,7 +146,7 @@ function PageTwo({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSS
  const x=computeLookThrough(portfolio,funds);
  const unclassifiedTotal=x.unclassified+x.proxyAsset;
  return <Page size="A4" wrap style={s.page}>
-  <Head tag={tag}/>
+  <Head clientName={portfolio.clientName} tag={tag}/>
   <Section n="02" title="Look-Through Equity Sector Exposure (GICS Breakdown)"/>
   <Table headers={["GICS SECTOR / ASSET SLEEVE","PORTFOLIO WEIGHT (0–100%)","EST. VALUE (€)","% OF PORTFOLIO","% OF EQUITY"]}
     widths={["31%","26%","17%","13%","13%"]} barColumn={1}
@@ -188,7 +192,7 @@ function PageThree({portfolio,funds,tag="PORTFOLIO LOOK-THROUGH & PERFORMANCE DO
  }
  rows.push({cells:["Total Portfolio",String(x.rows.length)+" lines","","",x.weightedPortfolioRisk?.toFixed(1)??"—",pct(x.equity,x.total),euros(x.equity),euros(x.total)],bold:true});
  return <Page size="A4" wrap style={s.page}>
-  <Head tag={tag}/>
+  <Head clientName={portfolio.clientName} tag={tag}/>
   <Section n={tag.includes("SECTOR & POLICY")?"02":"04"} title="Portfolio Risk Profile (1–7 Ratings)"/>
   <View style={s.riskBox} wrap={false}>
      <View style={{width:"39%"}}>
@@ -225,7 +229,7 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
  const providerPositive=x.byProvider.reduce((n,g)=>n+Math.max(0,g.gain),0);
  const barShare=(gain:number,total:number)=>total>0?Math.max(0,gain)/total*100:0;
  return <Page size="A4" wrap style={s.page}>
-  <Head tag={compact?"PORTFOLIO PERFORMANCE REPORT":"PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}
+  <Head clientName={portfolio.clientName} tag={compact?"PORTFOLIO PERFORMANCE REPORT":"PORTFOLIO LOOK-THROUGH & PERFORMANCE DOSSIER"}
     title={compact?"Portfolio Performance Review":undefined}
     subtitle={compact?"Product/provider results and policy performance, net of withdrawals":undefined}/>
 
@@ -262,7 +266,7 @@ function PerformancePage({portfolio,compact}:{portfolio:V3Portfolio;compact?:boo
 function PerformanceHoldings({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
  const a=computeLookThrough(portfolio,funds),b=portfolioAnalysis(portfolio);
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="PORTFOLIO PERFORMANCE REPORT" title="Fund Holdings Schedule" subtitle="Consolidated holdings at the selected valuation date"/>
+  <Head clientName={portfolio.clientName} tag="PORTFOLIO PERFORMANCE REPORT" title="Fund Holdings Schedule" subtitle="Consolidated holdings at the selected valuation date"/>
 
   <View style={s.strip}>
    <Metric label="TOTAL HOLDINGS" value={euros(a.total)}/>
@@ -292,7 +296,7 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
  const x=computeLookThrough(portfolio,funds);
  const unclassifiedTotal=x.unclassified+x.proxyAsset;
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="OMEGA · SECTOR & POLICY REPORT" title="Equity Sector Allocation"
+  <Head clientName={portfolio.clientName} tag="OMEGA · SECTOR & POLICY REPORT" title="Equity Sector Allocation"
    subtitle="GICS look-through across the client's mapped fund holdings"/>
 
   <View style={s.strip}>
@@ -324,7 +328,7 @@ function SectorSummaryPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEn
 function TopCompaniesPage({portfolio,funds}:{portfolio:V3Portfolio;funds:FundEntry[]}){
  const x=computeLookThrough(portfolio,funds);
  return <Page size="A4" wrap style={s.page}>
-  <Head tag="OMEGA · REGION & TOP 10 REPORT" title="Largest Disclosed Holdings"
+  <Head clientName={portfolio.clientName} tag="OMEGA · REGION & TOP 10 REPORT" title="Largest Disclosed Holdings"
    subtitle="Top-10 securities and other holdings named in the mapped fund profiles"/>
 
   <View style={s.strip}>
